@@ -6,7 +6,7 @@ using System.Drawing;
 namespace GarageToGiant
 {
     public class TownPlace { public string Id, Name; public int X, Y; }
-    public class Walker { public string Name; public Look Look; public PointF[] Route; public int Step, Id, Line, Face = 1; public float X, Y, Speed, Walk, Wait; public bool Scooter; }
+    public class Walker { public string Name; public Look Look; public PointF[] Route; public int Step, Id, Line, Face = 1; public float X, Y, Speed, Walk, Wait; public bool Scooter, Sits; }
     public class Car { public float X, Speed, Now; public int Y, Color, Kind; } // Kind: 0 car, 1 bus, 2 delivery van
     public class Bird { public float X, Y, VX, VY, Up, Timer; public bool Gull; }
 
@@ -133,10 +133,11 @@ namespace GarageToGiant
 
         string TownPrompt()
         {
+            if (InShop) return RoomPrompt();
             var p = NearPlace(); if (p != null)
             {
                 if (p.Id == HomeDoor) return "E: go inside"; if (p.Id == "tower") return "E: ask about the free floor"; if (p.Id == "garage") return "Your old garage. It smells of pizza."; if (p.Id == "house") return "Somebody lives here"; if (p.Id == "bench") return "E: sit down for an hour";
-                return ShopOpen(p.Id) ? "E: " + p.Name + (p.Id == "hall" && Weekday == 3 && Hour >= 17 ? ": tech night!" : "") : p.Name + ": closed, opens at 8 am";
+                return ShopOpen(p.Id) ? "E: " + (Array.Exists(Rooms, r => r.Id == p.Id) ? "go into " : "") + (p.Id == "volt" ? "Volt" : p.Id == "bank" || p.Id == "hall" ? "the " + p.Name.ToLower() : p.Name) + (p.Id == "hall" && Weekday == 3 && Hour >= 17 ? ": tech night!" : "") : p.Name + ": closed, opens at 8 am";
             }
             var w = NearWalker(); if (w != null) return "E: talk to " + w.Name; if (NearStop() >= 0) return "E: take the bus"; if (NearMarket) return "E: Night market";
             if (Day == 0 && Found.Count == 0) return "Look for ideas around town. New ones every day.";
@@ -161,7 +162,8 @@ namespace GarageToGiant
                 case "bench": if (Hour > 22) { SayMe("It's late. Better go home."); return; } PassTime(1, false); Hour += 1; PayHour(); AddFocus(14); Face = 1; Sound("done"); SayMe("Ahh. +14 focus"); return;
             }
             if (!ShopOpen(p.Id)) { Sound("no"); return; }
-            Sound("select"); Store = true; Open(p.Id == "volt" ? "shop" : p.Id == "bank" ? "money" : p.Id);
+            if (Array.Exists(Rooms, r => r.Id == p.Id)) { EnterRoom(p.Id); return; }
+            Sound("select"); Store = true; Open(p.Id);
         }
 
         void TownMenu(Menu m)
@@ -171,13 +173,14 @@ namespace GarageToGiant
                 case "cafe":
                     m.Title = "Bean There cafe"; m.Text = "It smells of coffee and laptops.";
                     Add("Coffee", "$5", "Gives you 20 focus. One every 2 hours.", TotalHours - CafeAt >= 2 && Cash >= 5, () => { Cash -= 5; CafeAt = TotalHours; Eat(20); });
-                    Add("Lunch", LunchDay == Day ? "Again tomorrow" : "$14", "Gives you 40 focus. Once a day.", LunchDay != Day && Cash >= 14, () => { Cash -= 14; LunchDay = Day; Eat(40); });
+                    Add("Lunch", LunchDay == Day ? "Again tomorrow" : "$14", "Gives you 40 focus. Once a day.", LunchDay != Day && Cash >= 14, () => { Cash -= 14; LunchDay = Day; Eat(40); }); AddChat();
                     Add("Leave", "", "", true, Close); break;
                 case "truck":
                     m.Title = "Taco truck"; m.Text = "\"Three tacos? I'll make it four.\"";
                     Add("Tacos by the sea", LunchDay == Day ? "Again tomorrow" : "$11", "Gives you 40 focus. One lunch a day.", LunchDay != Day && Cash >= 11, () => { Cash -= 11; LunchDay = Day; Eat(40); });
                     Add("Leave", "", "", true, Close); break;
                 case "hall": HallMenu(m); break;
+                case "offer": OfferMenu(m); break;
                 case "fund": FundMenu(m); break;
                 case "bus": BusMenu(m); break;
                 case "market": MarketMenu(m); break;

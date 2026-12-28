@@ -254,7 +254,7 @@ namespace GarageToGiant
             var l = Pix.Wrap(text, w - 84); int left = n; for (int i = 0; i < l.Count; i++) { if (left <= 0) break; p.Text(l[i].Substring(0, Math.Min(left, l[i].Length)), bx + 72, by + 25 + i * Pix.LineHeight, TextLight); left -= l[i].Length + 1; }
             p.OX = sx; p.OY = sy;
         }
-        public bool Talking { get { return TalkTime > 0 && (Out ? talkWalker != null && Dist(PX, PY, talkWalker.X, talkWalker.Y) <= 90 : TalkTo != null && TalkTo.Here && Dist(PX, PY, TalkTo.X, TalkTo.Y) <= 90); } }
+        public bool Talking { get { return TalkTime > 0 && (InShop && talkWalker == null ? Dist(PX, PY, KeeperX, Inside.KeeperY) <= 90 : Out ? talkWalker != null && Dist(PX, PY, talkWalker.X, talkWalker.Y) <= 90 : TalkTo != null && TalkTo.Here && Dist(PX, PY, TalkTo.X, TalkTo.Y) <= 90); } }
 
         // A big picture of whoever you point at on the job board.
         void DrawApplicant(Pix p, int x, int y)

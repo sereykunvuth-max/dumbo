@@ -15,7 +15,7 @@ namespace GarageToGiant
 
         void SetPlace(int place)
         {
-            Out = false; Place = place; MapW = place == 0 ? 576 : 704;
+            Out = false; Inside = null; Place = place; MapW = place == 0 ? 576 : 704;
             Floor = place == 0 ? new Rectangle(130, 104, 316, 126) : new Rectangle(42, 116, 620, 132);
             var bed = Spot("bed"); PX = bed.X; PY = bed.Y; Face = 1;
             foreach (var s in Team) { s.Here = s.AtDesk = false; s.Path.Clear(); }
@@ -70,7 +70,7 @@ namespace GarageToGiant
             {
                 bool g = Place == 0;
                 float l = g ? 258 : 342, rr = g ? 334 : 378;
-                if (x > l + r && x < rr - r && y >= Floor.Bottom - 4 && y < 262) ok = true;                       // the way out
+                if (x > l + r && x < rr - r && y >= Floor.Bottom - 4 && y < 266) ok = true;                       // the way out, no gap before the street
                 if (y > (g ? 250 : 264) && y < 284 && x > 12 && x < MapW - 12) ok = !g || !(x < 100 && x > 64 && y < 262); // outside
             }
             if (!ok) return false;

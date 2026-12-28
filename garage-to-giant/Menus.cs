@@ -127,6 +127,7 @@ namespace GarageToGiant
                     foreach (var it in Data.Shop) AddItem(it);
                     if (Place > 0 && Ads < Data.MaxAds && !Store) { int ad = Data.AdCost(Ads); Add("Ad campaign " + (Ads + 1), Money(ad), "Every app you launch from now on gets 15% more users.", Cash >= ad, () => { Cash -= ad; Ads++; Sound("buy"); Save(); Open("shop"); }); }
                     if (Store) Add("E-scooter", Scooter ? "Owned" : Money(Data.ScooterCost), "Gets you around town almost twice as fast.", !Scooter && Cash >= Data.ScooterCost, () => { Cash -= Data.ScooterCost; Scooter = true; Sound("buy"); Save(); Open("shop"); });
+                    AddChat();
                     AddBack("computer");
                     break;
                 case "hire": HireMenu(m); break;
@@ -144,6 +145,7 @@ namespace GarageToGiant
                     int now = (int)(Pending * (1 - Data.CashOutFee)); Add("Cash out now", now < 1 ? "Nothing yet" : "+" + Money(now), "The app store pays you every morning. Getting it now costs 5%.", now >= 1, () => { Cash += now; Pending = 0; Sound("paid"); Save(); Open("money"); });
                     if (Investors < 3) Add("Take an investor's money", "+" + Money(offer), "They keep 10% of everything you earn, forever.", true, () => { Investors++; Cash += offer; Sound("paid"); Save(); Open("money"); });
                     else Add("No more investors", "", "They already own 30% of your company.", false, null);
+                    AddChat();
                     AddBack("computer");
                     break;
                 case "news":
@@ -197,12 +199,15 @@ namespace GarageToGiant
             AddBack("computer");
         }
 
+        int ItemMax(Item it) { return it.Id == "desk" ? Data.DeskSpace[Place] : it.Max; }
+        string ItemName(Item it) { return it.Id == "computer" ? Data.ComputerNames[Math.Min(Own(it.Id) + 1, 3)] : it.Name; }
+        int VoltPrice(Item it) { return it.Cost[Own(it.Id)] * 9 / 10; }
+
         void AddItem(Item it)
         {
-            int have = Own(it.Id), max = it.Id == "desk" ? Data.DeskSpace[Place] : it.Max;
-            string name = it.Id == "computer" ? Data.ComputerNames[Math.Min(have + 1, 3)] : it.Name;
+            int have = Own(it.Id), max = ItemMax(it); string name = ItemName(it);
             if (have >= max) { Add(name, it.Id == "desk" && Place == 0 ? "Garage is full" : "Owned", it.Info, false, null); return; }
-            int cost = Store ? it.Cost[have] * 9 / 10 : it.Cost[have];
+            int cost = Store ? VoltPrice(it) : it.Cost[have];
             Add(name, Money(cost), it.Info, Cash >= cost, () => { Cash -= cost; Owns[Array.IndexOf(Data.Shop, it)]++; UpdateSolids(); if (!Out) FreePlayer(); Sound("buy"); Save(); Open("shop"); });
         }
 

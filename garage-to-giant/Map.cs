@@ -40,7 +40,7 @@ namespace GarageToGiant
             for (int i = 0; i < Named.Length; i++) { var q = Named[i]; bool on = i == MapPick; Pin(p, q.X, q.Y - 8, on ? 4 : 3, q.Id == HomeDoor ? Mint : Sky); if (on) { int r = 7 + (int)(Clock * 3) % 2, a = x + q.X / MapScale, b = y + (q.Y - 8) / MapScale; p.Frame(a - r, b - r, r * 2 + 1, r * 2 + 1, White); } }
             if (Has(Growth.Nose)) { var s = IdeaSpots(); for (int i = 0; i < s.Count; i++) if (!Found.Contains(i)) Pin(p, s[i].X, s[i].Y, 1, Gold); }
             foreach (var a in Asks) if (a.Who < Walkers.Count) Pin(p, Walkers[a.Who].X, Walkers[a.Who].Y, 2, HotPink);
-            var home = Array.Find(Places, q => q.Id == HomeDoor); if (Clock * 2 % 1 < 0.75f) Pin(p, Out ? PX : home.X, Out ? PY : home.Y, 3, Red);
+            var home = Array.Find(Places, q => q.Id == HomeDoor); if (Clock * 2 % 1 < 0.75f) { if (InShop) home = Array.Find(Places, q => q.Id == Inside.Id); bool walking = Out && !InShop; Pin(p, walking ? PX : home.X, walking ? PY : home.Y, 3, Red); }
 
             int lx = MapX + 306, ly = MapY + 28;
             for (int i = 0; i < Named.Length; i++) { var q = Named[i]; int ry = ly + i * MapRow; if (i == MapPick) Glow(p, lx, ry, MapW2 - 314, MapRow - 1); p.Oval(lx + 8, ry + 7, 3, 3, Ink); p.Oval(lx + 8, ry + 7, 2, 2, q.Id == HomeDoor ? Mint : Sky); p.Text(q.Id == "tower" && Place > 0 ? "Your office" : q.Name, lx + 17, ry + 4, i == MapPick ? White : TextLight); }

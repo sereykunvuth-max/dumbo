@@ -52,9 +52,9 @@ Talk to the team before changing one of these, and update this list when a decis
 
 ## What exists and what doesn't
 
-So far: garage, office and town (shops, bank, town hall, park, beach, seven ideas to find every day, five town projects), six kinds of app in three sizes with features and ways to earn, three AI agents, four people to hire, ten townspeople to befriend, eight shop items and a scooter, ad campaigns, investors, bills every Friday, user goals up to 25 million, music, and automatic saving.
+So far: garage, office and town (computer shop, cafe, bank and town hall to walk around in, taco truck, park, beach, seven ideas to find every day, five town projects), six kinds of app in three sizes with features and ways to earn, three AI agents, four people to hire, ten townspeople to befriend, eight shop items and a scooter, ad campaigns, investors, bills every Friday, user goals up to 25 million, music, and automatic saving.
 
-Not started: a third place after the office, more people, going inside the shops, stories and events with friends, decorating.
+Not started: a third place after the office, more people, stories and events with friends, decorating.
 
 ## Code
 
@@ -75,16 +75,19 @@ How it fits together: nearly all of the game is one class, `Game`, split over ma
 - `People.cs`: the townspeople, their lines, friendship and contacts
 - `Daily.cs`: tasks, requests, the bug collection and what the evening screen shows
 - `Phone.cs`: draws the phone (Q) and the evening screen
+- `Rooms.cs`: everything the walk-in places in town share: doors, walking, the person at the counter, guests, closing time. `Out` stays true in there, and `Inside` is the room
+- `Volt.cs`, `Cafe.cs`, `Hall.cs`, `Bank.cs`: one room each: its look, its people and what E does. A new room also goes in `Rooms` in `Rooms.cs`
 - `Map.cs`: the big town map (M)
 - `Growth.cs`, `GrowthArt.cs`: goals and abilities, town projects, the old notes
 - `Rival.cs`: the rival company and its Tuesday decisions
 - `Sound.cs`: effects and music, generated in code
 - `Program.cs`: window, keyboard and mouse
 - `tests/PlayTest.cs`: checks the rules, plays whole games with bots and saves screenshots
+- `tests/CafeTest.cs`, `HallTest.cs`, `BankTest.cs`: the same for one room each
 
 ## Building, testing and pitfalls
 
-Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.bat`. `PlayTest.exe <folder> checks` and `PlayTest.exe <folder> bots` run half each and can run at the same time.
+Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.bat`. `PlayTest.exe <folder> checks` and `PlayTest.exe <folder> bots` run half each and can run at the same time. `PlayTest.exe <folder> rooms` checks only the walk-in places and takes seconds.
 
 - **C# 5 only**, because of the built-in compiler: no `$"..."`, `?.`, `=>` members, `out var` or `nameof`.
 - A new `.cs` file must be added to both `build.bat` and `tests\test.bat`, or the build or the tests break.

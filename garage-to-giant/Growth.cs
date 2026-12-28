@@ -99,7 +99,7 @@ namespace GarageToGiant
             bool night = Weekday == 3 && Hour >= 17; m.Title = "Town hall"; m.Text = night ? "Tech night! Laptops, stickers and free pizza." : "The town has plans, and no money. You could help.";
             if (night) Add("Show your apps to people", HallDay == Day ? "Done tonight" : "One hour", "More people will hear about every app you make.", HallDay != Day && Focus >= 8, () => { HallDay = Day; PassTime(1, false); SkipAhead(1); AddFocus(5); Fame = Math.Min(3, Fame + 0.1f); AddXp(10); Close(); Sound("big"); SayMe("Everyone wants your sticker!"); });
             for (int i = 0; i < Growth.Projects.Length; i++) { int k = i; var t = Growth.Projects[i]; Add(t.Name, Built(i) ? "Built!" : Fund[i] > 0 ? Fund[i] * 100L / t.Cost + "% of " + Money(t.Cost) : Money(t.Cost), t.Info, !Built(i), () => { fundAt = k; Open("fund"); }); }
-            Add("Leave", "", "", true, Close);
+            AddChat(); Add("Leave", "", "", true, Close);
         }
 
         void FundMenu(Menu m)

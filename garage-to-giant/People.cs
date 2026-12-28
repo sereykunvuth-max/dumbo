@@ -69,7 +69,7 @@ namespace GarageToGiant
 
         void TalkToWalker(Walker w)
         {
-            int i = Walkers.IndexOf(w), before = FriendLevel(i); var t = Town.People[i]; w.Wait = TalkFor; w.Line++; talkWalker = w; TalkTime = TalkFor; Sound("talk"); talkNote = "";
+            int i = w.Id - 20, before = FriendLevel(i); var t = Town.People[i]; w.Wait = TalkFor; w.Line++; talkWalker = w; TalkTime = TalkFor; Sound("talk"); talkNote = "";
             w.Face = Math.Abs(PX - w.X) > Math.Abs(PY - w.Y) ? (PX < w.X ? 2 : 3) : (PY < w.Y ? 0 : 1); Face = w.Face == 2 ? 3 : w.Face == 3 ? 2 : 1 - w.Face;
             App mine = null; foreach (var a in Live) if (a.Kind == t.Likes && (mine == null || a.Stars > mine.Stars)) mine = a; bool good = mine != null && mine.Stars >= 3.5f;
             bool first = TalkDay[i] != Day; if (first) { TalkDay[i] = Day; Did(Daily.Talk, 1); Friends[i] += (good ? 2 : 1) * (Has(Growth.Listener) ? 2 : 1); }

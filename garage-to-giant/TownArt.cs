@@ -203,6 +203,7 @@ namespace GarageToGiant
 
         Pix DrawTown(Pix p)
         {
+            if (InShop) { DrawInside(p); return DrawTownTop(p); }
             MakeTown();
             int cx = (int)Math.Round(CamX), cy = (int)Math.Round(CamY); p.OX = -cx; p.OY = -cy; p.Blit(town, 0, 0);
             Func<float, float, float, bool> seen = (x, y, m) => x > cx - m && x < cx + ViewW + m && y > cy - 10 && y < cy + ViewH + m;
@@ -230,6 +231,12 @@ namespace GarageToGiant
             // Ideas glow, day and night
             var spots = IdeaSpots(); for (int i = 0; i < spots.Count; i++) if (!Found.Contains(i) && seen(spots[i].X, spots[i].Y, 30)) { int x = (int)spots[i].X, y = (int)spots[i].Y - 14 + (int)(3 * Math.Sin(Clock * 3 + i)); p.OvalA(x, y, 13, 13, Gold, 0.16f); p.OvalA(x, y, 9, 9, Gold, 0.22f); p.Oval(x, y - 1, 5, 5, Ink); p.Rect(x - 2, y + 3, 5, 5, Ink); p.Oval(x, y - 1, 4, 4, Pix.C(0xFFE05A)); p.Rect(x - 2, y - 3, 2, 2, White); p.Rect(x - 1, y + 4, 3, 1, Pix.C(0xB9B2C8)); p.Rect(x - 1, y + 6, 3, 1, Pix.C(0xB9B2C8)); p.OvalA(x, (int)spots[i].Y, 4, 1.5f, Ink, 0.3f); }
             DrawTownPointer(p); DrawPops(p); if (TalkTime > 0 && talkWalker != null) DrawTalkCard(p, talkWalker.Look, talkWalker.Name, Town.People[Walkers.IndexOf(talkWalker)].Job, talkText, talkNote, Friends[Walkers.IndexOf(talkWalker)], talkWalker.X, talkWalker.Y);
+            return DrawTownTop(p);
+        }
+
+        // What goes over the town and the shop alike
+        Pix DrawTownTop(Pix p)
+        {
             p.OX = p.OY = 0; DrawHud(p);
             if (Fade > 0) p.RectA(0, 0, ViewW, ViewH, Pix.C(0x1B1430), Math.Min(1, Fade)); if (BannerTime > 0 && Menu == null && Screen == Screen.Play) DrawBanner(p); DrawOverlays(p); if (Menu != null) DrawMenu(p);
             foreach (var s in Sparks) if (s.OnScreen) p.Rect((int)s.X, (int)s.Y, 2, 2, s.Color);

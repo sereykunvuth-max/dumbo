@@ -258,7 +258,8 @@ namespace GarageToGiant
                 if (on) { if (o.Enabled) Glow(p, q.X, q.Y, q.Width, q.Height); else p.Rect(q.X, q.Y, q.Width, q.Height, Pix.C(0x2C3462)); }
                 int col = o.Enabled ? TextLight : Pix.C(0x737CB4); p.Text(o.Label, q.X + 7, q.Y + 3, col); if (o.Right != "") p.TextR(o.Right, q.Right - 7, q.Y + 3, o.Enabled ? (on ? TextLight : Pix.C(0xA9E6F5)) : col);
             }
-            if (title) return; if (Menu.Id == "rival") { Panel(p, r.X - 70, r.Y, 66, 80); Faces.Portrait(p, r.X - 65, r.Y + 5, RivalLook, Clock, Clock % 4 < 2); p.TextC(RivalBoss + ", " + Rival, r.X - 37, r.Y + 67, Cyan); }
+            if (title) return; DrawKeeperFace(p, r);
+            if (Menu.Id == "rival") { Panel(p, r.X - 70, r.Y, 66, 80); Faces.Portrait(p, r.X - 65, r.Y + 5, RivalLook, Clock, Clock % 4 < 2); p.TextC(RivalBoss + ", " + Rival, r.X - 37, r.Y + 67, Cyan); }
             if (Menu.Scroll > 0) for (int i = 0; i < 4; i++) p.Rect(r.Right - 11 - i, r.Y + MenuTop - 5 + i, 1 + i * 2, 1, Cyan); if (Menu.Scroll + Rows < Menu.Options.Count) for (int i = 0; i < 4; i++) p.Rect(r.Right - 11 - i, r.Y + MenuTop + n * RowH + 3 - i, 1 + i * 2, 1, Cyan);
             if (FootLines > 0) { int fy = r.Y + MenuTop + n * RowH + 5; p.Rect(r.X + 10, fy - 2, r.Width - 20, 1, GlassEdge); var info = Pix.Wrap(Menu.Options[Menu.Selected].Info, r.Width - 28); for (int i = 0; i < Math.Min(FootLines, info.Count); i++) p.Text(info[i], r.X + 14, fy + 2 + i * Pix.LineHeight, Faded); }
         }
