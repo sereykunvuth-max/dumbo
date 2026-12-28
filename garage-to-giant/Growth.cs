@@ -7,7 +7,7 @@ namespace GarageToGiant
 {
     public class Perk { public string Name, Info; }
     public class Milestone { public string Text; public int Need; }
-    public class TownProject { public string Name, Info, Done; public int Cost; }
+    public class TownProject { public string Id, Name, Info, Done; public int Cost; }
     public class NotePage { public int X, Y; public float From, To; public string Text, Clue; } // From, To: the hours you can find it
 
     public static class Growth
@@ -29,11 +29,11 @@ namespace GarageToGiant
 
         public const int Wifi = 0, Buses = 1, Market = 2, School = 3, Lights = 4;
         public static readonly TownProject[] Projects = {
-            new TownProject { Name = "Park wifi and hammocks", Cost = 25000, Info = "Breaks outdoors give you 60% more focus.", Done = "The whole park is online. Breaks outdoors are much better now." },
-            new TownProject { Name = "Electric bus line", Cost = 100000, Info = "Four bus stops. Ride across town for $2.", Done = "Four new stops. Look for the green signs." },
-            new TownProject { Name = "Night market", Cost = 500000, Info = "Food by the beach after six: 60 focus, even at night.", Done = "Lanterns, noodles and music by the beach, every evening after six." },
-            new TownProject { Name = "Coding school", Cost = 2000000, Info = "Your whole team works 25% faster.", Done = "It stands next to the office tower. Your team works 25% faster." },
-            new TownProject { Name = "Drone light show", Cost = 8000000, Info = "Every night over the lake. Launches get 15% more users.", Done = "Look up at the lake after eight. The whole country is watching." } };
+            new TownProject { Id = "wifi", Name = "Park wifi and hammocks", Cost = 25000, Info = "Breaks outdoors give you 60% more focus.", Done = "The whole park is online. Breaks outdoors are much better now." },
+            new TownProject { Id = "buses", Name = "Electric bus line", Cost = 100000, Info = "Four bus stops. Ride across town for $2.", Done = "Four new stops. Look for the green signs." },
+            new TownProject { Id = "market", Name = "Night market", Cost = 500000, Info = "Food by the beach after six: 60 focus, even at night.", Done = "Lanterns, noodles and music by the beach, every evening after six." },
+            new TownProject { Id = "school", Name = "Coding school", Cost = 2000000, Info = "Your whole team works 25% faster.", Done = "It stands next to the office tower. Your team works 25% faster." },
+            new TownProject { Id = "drones", Name = "Drone light show", Cost = 8000000, Info = "Every night over the lake. Launches get 15% more users.", Done = "Look up at the lake after eight. The whole country is watching." } };
 
         public static readonly NotePage[] Notes = {
             N(236, 270, 0, 24, "If you found this, my garage is yours now. Be kind to the roof. It leaks. - Vera, 1986", "\"I always had lunch where the water jumps.\""),
@@ -53,8 +53,7 @@ namespace GarageToGiant
 
     public partial class Game
     {
-        // ---- Saved ----
-        public int Perks, Marks, Made, Page, Pace, SwapDay = -1, WindDay = -1, MarketDay = -1; public readonly int[] Fund = new int[Growth.Projects.Length];
+        public int Pace; // a setting: how fast the clock runs
 
         float ease; bool netUsed, askPick; float markTimer; int fundAt; public string LaunchTip = "";
         public bool Has(int perk) { return (Perks >> perk & 1) == 1; }
@@ -72,7 +71,7 @@ namespace GarageToGiant
             switch (i)
             {
                 case 0: return IdeaDay == Day ? Found.Count : 0; case 1: return Level; case 2: return FriendCount; case 3: return AsksDone; case 5: return CountBits(Made); case 9: return Page;
-                case 7: for (int k = 0; k < 10; k++) if (FriendLevel(k) == 3) n++; return n;
+                case 7: for (int k = 0; k < Friends.Length; k++) if (FriendLevel(k) == 3) n++; return n;
                 default: int set = i == 4 ? 0 : i == 6 ? 1 : 2; for (int k = 0; k < 4; k++) if (Caught[Growth.SetOrder[set * 4 + k]] > 0) n++; return n;
             }
         }

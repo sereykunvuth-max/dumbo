@@ -116,7 +116,7 @@ namespace GarageToGiant
         string GoodsPrompt(Display d)
         {
             if (d.Id == "scooter") return "E: E-scooter, " + (Scooter ? "you have one" : Money(Data.ScooterCost));
-            var it = ShopItem(d.Id); return "E: " + ItemName(it) + ", " + (!OwnsDisplay(d) ? Money(VoltPrice(it)) : it.Id == "desk" && Place == 0 ? "no room in the garage" : "you have it");
+            var it = ShopItem(d.Id); return "E: " + ItemName(it) + ", " + (!OwnsDisplay(d) ? Money(VoltPrice(it)) : it.Id == "desk" && !Home.Big ? "no room in the garage" : "you have it");
         }
 
         void UseGoods(Display d) { Sound("select"); Store = true; Open("shop"); Menu.Selected = d.Id == "scooter" ? Data.Shop.Length : Array.IndexOf(Data.Shop, ShopItem(d.Id)); }

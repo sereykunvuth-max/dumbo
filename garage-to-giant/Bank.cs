@@ -135,7 +135,7 @@ namespace GarageToGiant
         // Forever is a long time, so "Not today" comes first: pressing E twice never sells a part of your company.
         void OfferMenu(Menu m)
         {
-            m.Title = "Vesper, investor"; int offer = Data.Investor[Place];
+            m.Title = "Vesper, investor"; int offer = Home.Investor;
             m.Text = Investors >= 3 ? "\"I already own 30% of you. Even I know when to stop.\"" : "\"" + Money(offer) + " today. I keep 10% of everything you earn, forever.\"" + (Investors > 0 ? "\nInvestors already own " + Investors * 10 + "% of your company." : "");
             Add(Investors >= 3 ? "Leave" : "Not today", "", "", true, Close);
             if (Investors < 3) Add("Take the money", "+" + Money(offer), "10% of everything you earn is gone, forever. You can't undo this.", true, () => { Investors++; Cash += offer; Close(); Sound("paid"); SayMe("+" + Money(offer)); Save(); });
@@ -171,7 +171,7 @@ namespace GarageToGiant
             switch (d.Id)
             {
                 case "machine": return (int)(Pending * (1 - Data.CashOutFee)) < 1 ? "E: cash machine, nothing waiting" : "E: cash machine, " + Money(Pending) + " waiting";
-                case "investor": return Investors >= 3 ? "E: investor, already owns 30% of you" : "E: investor, " + Money(Data.Investor[Place]) + " for 10% of all you earn, forever";
+                case "investor": return Investors >= 3 ? "E: investor, already owns 30% of you" : "E: investor, " + Money(Home.Investor) + " for 10% of all you earn, forever";
                 case "chart": return "E: read the chart";
                 case "vault": return "E: look into the vault";
             }

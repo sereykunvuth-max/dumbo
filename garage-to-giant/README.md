@@ -23,6 +23,8 @@ If the file is missing or old, double-click `build.bat` to make a new one.
 
 The mouse works in menus too. The game saves by itself.
 
+To decorate, press Esc at home and choose Decorate. Buy things, put them where you like, and move what is already there.
+
 ## How the game works
 
 **Plan an app → code it → launch → earn from its users → buy gear, hire people, rent AI → make bigger apps**
@@ -64,6 +66,7 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 - **Run the tests after every change:** `tests\test.bat`. They check the rules, let bots play whole games, and save screenshots. The folder is printed at the end.
 - **Changed a number in `Data.cs`?** Compare how long the bots take before and after.
 - **Changed how something looks?** Look at the screenshots.
+- **Want to try something quickly?** Start `test-mode.bat` and press F1 for money, days, homes, friends and more. It has its own save.
 - **Tests must never touch a player's save.** Saves are in `%APPDATA%\GarageToGiant\`.
 
 ### Where to find things
@@ -73,7 +76,11 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 | Prices, wages, apps, staff and other numbers | `Data.cs` |
 | Coding, launching, money, time | `Game.cs` |
 | Planning apps, AI agents, news | `Making.cs` |
-| Menus and saving | `Menus.cs` |
+| Menus | `Menus.cs` |
+| What is saved, and how | `State.cs`, `Save.cs` |
+| Homes, their rent and size | `Homes.cs` |
+| Things to decorate with | `Items.cs` |
+| The test menu | `Testing.cs` |
 | What is on screen while you play | `Hud.cs` |
 | The phone and the evening screen | `Phone.cs` |
 | The town map | `Map.cs` |
@@ -91,6 +98,7 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 - A third place after the office
 - Stories and events with friends
 - More townspeople
-- Decorating your office
+- Items that help you earn more
+- Playing online (not decided yet)
 
 Nobody has decided yet whether the game will be sold, or when.

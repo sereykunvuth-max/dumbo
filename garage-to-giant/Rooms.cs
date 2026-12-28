@@ -59,7 +59,7 @@ namespace GarageToGiant
         }
 
         // Somebody from town, for Room.Guests. who: their place in Town.People. A guest is a copy, the street carries on when you leave.
-        Walker Guest(int who, float x, float y, int face, bool sits) { return new Walker { Id = 20 + who, Name = Town.People[who].Name, Look = Faces.Town[who], X = x, Y = y, Face = face, Sits = sits }; }
+        Walker Guest(int who, float x, float y, int face, bool sits) { return new Walker { Id = 20 + who, Name = Town.People[who].Name, Look = Town.People[who].Look, X = x, Y = y, Face = face, Sits = sits }; }
 
         public bool RoomFree(float x, float y, float r)
         {
@@ -111,7 +111,8 @@ namespace GarageToGiant
         }
 
         void AddChat() { if (InShop) Add("Chat with " + Inside.Keeper, "", Inside.About, true, () => { Close(); TalkToKeeper(); }); }
-        void TalkToKeeper() { talkWalker = null; talkText = Inside.Lines[keeperLine++ % Inside.Lines.Length]; TalkTime = TalkFor; Sound("talk"); }
+        void TalkToKeeper() { int who = Town.Find(Inside.Keeper.ToLower()); if (who >= 0) { var w = Guest(who, KeeperX, Inside.KeeperY, 1, false); w.Line = keeperLine++; TalkToWalker(w); return; } // somebody from Town.People: a friend like the others
+            talkWalker = null; talkText = Inside.Lines[keeperLine++ % Inside.Lines.Length]; TalkTime = TalkFor; Sound("talk"); }
 
         // --------------------------------------------------------- drawing
 

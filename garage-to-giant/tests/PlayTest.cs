@@ -21,19 +21,19 @@ namespace GarageToGiant
         const float Dt = 1 / 60f;
         static void Check(bool ok, string what) { if (!ok) failed++; Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); }
 
+        static bool Part(string asked, string one) { return asked == one || asked == "checks" || asked == "all"; }
+
         [STAThread]
         static int Main(string[] a)
         {
             dir = a[0]; string part = a.Length > 1 ? a[1] : "all"; // "checks" and "bots" can run at the same time
-            if (part == "rooms") { Console.WriteLine("Rooms"); AllRooms(); part = "none"; } // just the places in town you can walk into, takes seconds
-            if (part == "all" || part == "checks")
-            {
-                Console.WriteLine("Rules"); Rules();
-                Console.WriteLine("Saving"); Saving();
-                Console.WriteLine("Sound"); SoundData();
-                Console.WriteLine("Window (not shown)"); Window();
-                Console.WriteLine("Screenshots and speed"); Shots(); NewShots(); AllRooms();
-            }
+            // "checks" is everything but the bots. Each of its parts can also run alone, at the same time as the others
+            if (Part(part, "rules")) { Console.WriteLine("Rules"); Rules(); Console.WriteLine("Saving"); Saving(); }
+            if (Part(part, "base")) { Console.WriteLine("Base"); Base(); } // saves, homes, people, items and the test menu
+            if (Part(part, "sound")) { Console.WriteLine("Sound"); SoundData(); }
+            if (Part(part, "window")) { Console.WriteLine("Window (not shown)"); Window(); }
+            if (Part(part, "shots")) { Console.WriteLine("Screenshots and speed"); Shots(); NewShots(); }
+            if (Part(part, "rooms")) { Console.WriteLine("Rooms"); AllRooms(); } // the places in town you can walk into
             if (part == "all" || part == "bots") { Console.WriteLine("Bots"); Bots(); }
             Console.WriteLine(failed == 0 ? "All checks passed." : failed + " checks FAILED.");
             return failed == 0 ? 0 : 1;
@@ -63,7 +63,7 @@ namespace GarageToGiant
         }
         static void Own(Game g, params int[] owns) { Array.Copy(owns, g.Owns, owns.Length); g.UpdateSolids(); }
         static App Work(string name, int kind, int size, float done) { return new App { Name = name, Kind = kind, Size = size, Work = Data.Sizes[size].Work * done }; }
-        static void Office(Game g) { g.Cash = Data.OfficeCost + 40000; g.Open("move"); Choose(g, "Move in"); }
+        static void Office(Game g) { g.Cash = Homes.All[1].Price + 40000; g.Open("move"); Choose(g, "Move in"); }
 
         static void Rules()
         {
@@ -91,7 +91,7 @@ namespace GarageToGiant
             g.Bugs.Clear(); g.AddBug(300, 180); for (float t = 0; t < 25 && g.Bugs.Count > 0; t += Dt) { var b = g.Bugs[0]; g.Update(Dt, new Controls { X = b.X - g.PX, Y = b.Y - g.PY }); }
             Check(g.Bugs.Count == 0 && g.Squashed > 0, "you can catch a bug by walking into it");
 
-            Check(Data.StartCash + Data.FirstBonus - Data.People[1].Pay >= Data.Rent[0] + 800, "after the first app you can afford a desk, a coder and the rent");
+            Check(Data.StartCash + Data.FirstBonus - Data.People[1].Pay >= Homes.All[0].Rent + 800, "after the first app you can afford a desk, a coder and the rent");
             g = New(); g.Cash = 10000; g.Open("hire"); Check(!Choose(g, "Otto"), "no hiring without a desk");
             g.Open("shop"); Check(Choose(g, "Extra desk") && g.Cash == 9200, "buy a desk"); g.Open("hire"); Check(Choose(g, "Otto") && g.Team.Count == 1 && g.Cash == 7800, "hire Otto");
             g.Close(); g.Project = Work("A", 0, 1, 0.1f); w = g.Project.Work; Run(g, 40, None); Check(g.Team[0].AtDesk && g.Project.Work > w, "Otto walks to the desk and codes");
@@ -99,7 +99,7 @@ namespace GarageToGiant
             for (int place = 0; place < 2; place++)
             {
                 g = New(); if (place == 1) Office(g); Own(g, 3, 1, 4, 1, 1, 1, 1, 1); g.Close();
-                for (int i = 0; i < Data.DeskSpace[place]; i++) g.Team.Add(new Staff { Id = i });
+                for (int i = 0; i < Homes.All[place].Desks; i++) g.Team.Add(new Staff { Id = i });
                 g.Hour = 11.2f; Run(g, 22, None); string where = place == 0 ? "garage" : "office";
                 Check(g.Team.All(s => s.Here && (s.AtDesk || s.Info.Hunts)), where + ": everyone reaches their desk");
                 g.Hour = 19.1f; Run(g, 25, None); Check(g.Team.All(s => !s.Here), where + ": everyone goes home");
@@ -257,7 +257,7 @@ namespace GarageToGiant
             Check(h.Tasks.SequenceEqual(g.Tasks) && h.TaskAt.SequenceEqual(g.TaskAt) && h.Caught[11] == 2 && h.BigIdea && h.Asks.Count == 1 && h.Asks[0].Who == 7 && h.Asks[0].Stars == 3.5f, "tasks, requests and the collection are saved"); Check(h.Perks == 5 && h.Marks == 9 && h.Page == 3 && h.Pace == 1 && h.Fund[2] == 777 && h.RivalUsers == 5000 && h.RivalSeen == 2 && (h.Made & 4) == 4, "abilities, notes, town projects and the rival are saved"); Check(h.Friends[3] == 5 && h.TalkDay[3] == 8 && h.TalkDay[4] == -1, "friendships are saved"); Check(h.Company == g.Company && h.Cash == g.Cash && h.Place == 1 && h.Day == 8 && Math.Abs(h.Hour - 15.25f) < 0.1f && h.Team.Count == 2 && h.Team[0].Id == 2 && h.Own("desk") == 3 && h.Project.Name == "Taco Rocket" && Math.Abs(h.Project.Design - 12.5f) < 0.01f && h.Live[0].Users == 777.5f && h.Bugs.Count == 1 && h.Ads == 3 && h.Goal == 2 && h.Agents.Count == 1 && h.Agents[0].Tier == 2 && h.Changes.Count == 1 && h.Past.Count == 2 && h.News == "Big = news" && h.Ideas == 3 && h.Scooter && h.Earned == 1234 && h.Project.Features == 5 && h.Project.Color == 3 && h.Date == g.Date, "everything comes back");
             File.WriteAllText(path, "version=1\ncompany=uu\nnumbers=340 1 2 1 0 0 0 0 0 90 5 0 0 0\nfloats=8 70 16.9 1.063 -99 0.796\nowns=0 0 0 0 0 0 0 0\nteam=\nproject=\nlive0=Angry Penguin|0|0|1|120|0|210.789|3.5|284.85\n"); h = new Game(path, 1); Choose(h, "Continue");
             Check(h.Company == "uu" && h.Cash == 3400 && h.Day == 1 && (int)h.Live[0].Users == 4215 && File.Exists(path + ".version1"), "a save from the first version still works, and a copy is kept"); File.Delete(path + ".version1"); g.Save(); g.Save();
-            string older = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), @"(numbers=.*) \d+(\r?\n)", "$1$2"), at2 = path + "2"; File.WriteAllText(at2, older); h = new Game(at2, 1); Check(older.Length < File.ReadAllText(path).Length && h.Load() && h.Company == "Pixel Pals" && h.Pending == 0, "a save from before the bank card still loads");
+            string older = System.Text.RegularExpressions.Regex.Replace(Version2, @"(numbers=.*) \d+(\r?\n)", "$1$2"), at2 = path + "2"; foreach (var f in new[] { at2, at2 + ".old" }) File.Delete(f); File.WriteAllText(at2, older); h = new Game(at2, 1); Check(older.Length < Version2.Length && h.Load() && h.Company == "Old Friends" && h.Pending == 0, "a save from before the bank card still loads");
             File.WriteAllText(path, "version=1\nnumbers=oops"); h = new Game(path, 1); Check(h.Load() && h.Company == "Pixel Pals", "a damaged save falls back to the backup");
             File.WriteAllText(path, ""); File.WriteAllText(path + ".old", "x"); h = new Game(path, 1); Choose(h, "Continue"); Check(h.Screen == Screen.Title && h.Menu != null, "two damaged saves don't crash");
             foreach (var f in new[] { path, path + ".old" }) File.Delete(f);
@@ -449,13 +449,13 @@ namespace GarageToGiant
         void Office()
         {
             if (g.Menu == null || g.Menu.Id != "computer") return;
-            bool office = g.Place == 1; int room = Data.DeskSpace[g.Place];
+            bool office = g.Place == 1; int room = g.Home.Desks;
             if (g.Launches > 0)
             {
                 BuyItem("coffee", 1); if (g.Team.Count < room && g.Own("desk") == g.Team.Count) BuyItem("desk", room);
                 foreach (int id in office ? new[] { 1, 2, 0, 3 } : new[] { 1, 2 }) if (!g.Team.Exists(s => s.Id == id) && g.Own("desk") > g.Team.Count && g.Team.Count < room) { Buy("hire", Data.People[id].Name, Data.People[id].Pay * 2); break; }
                 BuyItem("computer", 1); BuyItem("chair", 1); BuyItem("plant", 1); BuyItem("board", 1); if (g.Cash > 9000 || office) BuyItem("computer", office ? 3 : 2); if (office) { BuyItem("server", 1); BuyItem("zapper", 1); if (g.Team.Count == room && g.Own("computer") == 3) Buy("shop", "Ad campaign", Data.AdCost(g.Ads)); }
-                if (!office && g.Cash > Data.OfficeCost + 3000) { g.Open("move"); if (Choose("Move in")) return; g.Open("computer"); }
+                if (!office && g.Cash > Homes.All[1].Price + 3000) { g.Open("move"); if (Choose("Move in")) return; g.Open("computer"); }
             }
             if (office && g.Team.Count == room) for (int i = 0; i < 5; i++) if (!g.Built(i)) { int left = Growth.Projects[i].Cost - g.Fund[i]; if (g.Cash - left > g.WeeklyBills * 2) { g.Open("hall"); Choose(Growth.Projects[i].Name); Choose("Pay the rest"); Towns += " " + (i + 1) + "@" + (Time / 60).ToString("0"); g.Close(); g.Open("computer"); } break; }
             if (g.Project == null)

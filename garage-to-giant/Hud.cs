@@ -56,7 +56,7 @@ namespace GarageToGiant
         public int CardTier { get { return Earned >= 5000000 ? 3 : Earned >= 500000 ? 2 : Earned >= 50000 ? 1 : 0; } }
 
         // Weeks until the money runs out. -1: you earn more than you spend.
-        public float Runway { get { float loss = Data.Rent[Place] + WeeklyPay + AgentPay + DailyCloud * 5 - DailyIncome * 5; return loss <= 0 ? -1 : Math.Max(0, Cash + Pending) / loss; } }
+        public float Runway { get { float loss = Home.Rent + WeeklyPay + AgentPay + DailyCloud * 5 - DailyIncome * 5; return loss <= 0 ? -1 : Math.Max(0, Cash + Pending) / loss; } }
         public int FridayGap { get { return (int)(Cash + Pending + DailyIncome * (4 - Weekday + (Data.DayEnd - Hour) / (Data.DayEnd - Data.DayStart)) - WeeklyBills - DailyCloud * (4 - Weekday)); } }
         string RunwayText(out int color)
         {

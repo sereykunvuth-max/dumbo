@@ -20,7 +20,7 @@ namespace GarageToGiant
             var p = frame; if (ScreenOn) { DrawComputer(p); if (Fade > 0) p.RectA(0, 0, ViewW, ViewH, Pix.C(0x1B1430), Math.Min(1, Fade)); foreach (var s in Sparks) if (s.OnScreen) p.Rect((int)s.X, (int)s.Y, 2, 2, s.Color); return p; }
             if (Out) return DrawTown(p);
             string key = Place + Company;
-            if (roomKey != key) { room = Place == 0 ? Art.Garage() : Art.Office(Company); roomKey = key; }
+            if (roomKey != key) { room = Home.Picture(Company); roomKey = key; }
             int shake = Shake > 0 ? (int)(Math.Sin(Clock * 70) * Shake * 2.5f) : 0;
             p.OX = -(int)Math.Round(CamX) + shake; p.OY = -(int)Math.Round(CamY);
             p.Blit(room, 0, 0);
@@ -29,7 +29,7 @@ namespace GarageToGiant
             DrawLight(p);
             if (ZapFlash > 0) { var z = Spot("zapper"); int x0 = (int)z.X, y0 = (int)z.Y - 22; for (int i = 0; i < 4; i++) { int x1 = (int)(z.X + (ZapX - z.X) * (i + 1) / 4) + (i < 3 ? Rng.Next(-4, 5) : 0), y1 = (int)(z.Y - 22 + (ZapY - z.Y + 22) * (i + 1) / 4) + (i < 3 ? Rng.Next(-4, 5) : 0); p.Line(x0, y0, x1, y1, White); p.Line(x0, y0 + 1, x1, y1 + 1, Sky); x0 = x1; y0 = y1; } }
             bool playing = Screen == Screen.Play || Screen == Screen.Coding;
-            if (playing) { DrawPointer(p); DrawPops(p); if (Screen == Screen.Play) DrawTalk(p); }
+            if (Placing) { DrawPlacing(p); DrawPops(p); } else if (playing) { DrawPointer(p); DrawPops(p); if (Screen == Screen.Play) DrawTalk(p); }
             p.OX = p.OY = 0;
             if (playing) { DrawHud(p); }
             if (Fade > 0) p.RectA(0, 0, ViewW, ViewH, Pix.C(0x1B1430), Math.Min(1, Fade));
@@ -50,13 +50,13 @@ namespace GarageToGiant
         void DrawWindows(Pix p)
         {
             float n = Night, s = Sunset; int top = Pix.Mix(Pix.Mix(Pix.C(0x6FC3F0), Pix.C(0x8A5FB0), s), Pix.C(0x1B2150), n), low = Pix.Mix(Pix.Mix(Pix.C(0xC8EEF8), Pix.C(0xFFAE6B), s), Pix.C(0x3C4A86), n);
-            int count = Place == 0 ? 1 : 5;
+            int count = Home.WindowCount; var one = Home.Window;
             for (int i = 0; i < count; i++)
             {
-                int x = Place == 0 ? 284 : 66 + 76 * i, y = Place == 0 ? 61 : 54, w = Place == 0 ? 42 : 60, h = Place == 0 ? 28 : 38;
+                int x = one.X + Home.WindowStep * i, y = one.Y, w = one.Width, h = one.Height;
                 p.Rect(x - 3, y - 3, w + 6, h + 7, Art.Line); p.Rect(x - 2, y - 2, w + 4, h + 4, Pix.C(0xF1F3FF));
                 for (int j = 0; j < h; j++) p.Rect(x, y + j, w, 1, Pix.Mix(top, low, (float)(j / 4 * 4) / h));
-                if (Place == 0) { int g = Pix.Mix(Pix.C(0x5CA882), Pix.C(0x1F3A48), n); for (int j = 0; j < w; j++) { int hh = 7 + (int)(3 * Math.Sin(j * 0.35) + 2 * Math.Sin(j * 0.9)); p.Rect(x + j, y + h - hh, 1, hh, g); p.Dot(x + j, y + h - hh, Pix.Light(g, 0.3f)); } }
+                if (!Home.City) { int g = Pix.Mix(Pix.C(0x5CA882), Pix.C(0x1F3A48), n); for (int j = 0; j < w; j++) { int hh = 7 + (int)(3 * Math.Sin(j * 0.35) + 2 * Math.Sin(j * 0.9)); p.Rect(x + j, y + h - hh, 1, hh, g); p.Dot(x + j, y + h - hh, Pix.Light(g, 0.3f)); } }
                 else for (int layer = 0; layer < 2; layer++)
                     for (int b = 0; b < 8; b++)
                     {
@@ -66,13 +66,13 @@ namespace GarageToGiant
                     }
                 if (n > 0.5f) for (int k = 0; k < 6; k++) p.Dot(x + (k * 37 + i * 11) % w, y + (k * 17 + i * 5) % 12, Pix.C(0xFFFBEA));
                 else for (int k = 0; k < 2; k++) { int cx = (int)(Clock * 2 + k * 45 + i * 76) % (w + 30) - 15; for (int a = -7; a <= 7; a++) if (cx + a >= 0 && cx + a < w) p.RectA(x + cx + a, y + 6 + k * 6 - (Math.Abs(a) < 4 ? 2 : 0), 1, Math.Abs(a) < 4 ? 4 : 2, White, 0.7f); }
-                p.Rect(x + w / 2 - 1, y, 2, h, Pix.C(0xF1F3FF)); p.Rect(x + w / 2 + 1, y, 1, h, Pix.C(0xB4B9D8)); if (Place == 0) p.Rect(x, y + h / 2, w, 2, Pix.C(0xF1F3FF)); p.Rect(x - 4, y + h + 2, w + 8, 3, Art.Line); p.Rect(x - 3, y + h + 2, w + 6, 2, Pix.C(0xF1F3FF));
+                p.Rect(x + w / 2 - 1, y, 2, h, Pix.C(0xF1F3FF)); p.Rect(x + w / 2 + 1, y, 1, h, Pix.C(0xB4B9D8)); if (!Home.City) p.Rect(x, y + h / 2, w, 2, Pix.C(0xF1F3FF)); p.Rect(x - 4, y + h + 2, w + 8, 3, Art.Line); p.Rect(x - 3, y + h + 2, w + 6, 2, Pix.C(0xF1F3FF));
             }
-            if (Place == 0) for (int i = 0; i < 24; i++) { int x = 138 + i * 13, y = 60 + (int)(3 * Math.Sin(i * 1.05)); int c = new[] { Gold, Red, Mint, Sky }[i % 4]; p.Rect(x, y - 1, 2, 3, n > 0.2f ? Pix.Light(c, 0.5f) : c); }
-            if (Place == 0) { bool off = Clock % 9 > 8.8f && (int)(Clock * 30) % 2 == 0; int nx = 356, ny = 64, w2 = Pix.Width("</>") * 2, c = off ? Pix.C(0x7A4A78) : HotPink; if (!off) { p.RectA(nx - 5, ny - 4, w2 + 10, 22, HotPink, 0.12f); p.RectA(nx - 3, ny - 2, w2 + 6, 18, HotPink, 0.14f); } p.Text("</>", nx + 1, ny + 1, Art.Line, 2); p.Text("</>", nx, ny, c, 2); if (!off) p.Text("</>", nx, ny, Pix.Light(HotPink, 0.3f), 2); } // neon sign
+            if (!Home.City) for (int i = 0; i < 24; i++) { int x = 138 + i * 13, y = 60 + (int)(3 * Math.Sin(i * 1.05)); int c = new[] { Gold, Red, Mint, Sky }[i % 4]; p.Rect(x, y - 1, 2, 3, n > 0.2f ? Pix.Light(c, 0.5f) : c); }
+            if (!Home.City) { bool off = Clock % 9 > 8.8f && (int)(Clock * 30) % 2 == 0; int nx = 356, ny = 64, w2 = Pix.Width("</>") * 2, c = off ? Pix.C(0x7A4A78) : HotPink; if (!off) { p.RectA(nx - 5, ny - 4, w2 + 10, 22, HotPink, 0.12f); p.RectA(nx - 3, ny - 2, w2 + 6, 18, HotPink, 0.14f); } p.Text("</>", nx + 1, ny + 1, Art.Line, 2); p.Text("</>", nx, ny, c, 2); if (!off) p.Text("</>", nx, ny, Pix.Light(HotPink, 0.3f), 2); } // neon sign
             // Sunshine on the floor
             float sun = (1 - n) * 0.16f;
-            if (sun > 0.02f) for (int i = 0; i < count; i++) { int x = Place == 0 ? 284 : 66 + 76 * i, w = Place == 0 ? 42 : 60, sl = (int)((Hour - 13) * 5); for (int j = 0; j < 34; j++) p.RectA(x + 4 + sl * j / 34 + j / 3, Floor.Top + 28 + j, w - 8, 1, Pix.C(0xFFF0B0), sun); }
+            if (sun > 0.02f) for (int i = 0; i < count; i++) { int x = one.X + Home.WindowStep * i, w = one.Width, sl = (int)((Hour - 13) * 5); for (int j = 0; j < 34; j++) p.RectA(x + 4 + sl * j / 34 + j / 3, Floor.Top + 28 + j, w - 8, 1, Pix.C(0xFFF0B0), sun); }
         }
 
         int LookOf(Staff s) { return s.Id + 1; }
@@ -93,7 +93,7 @@ namespace GarageToGiant
         void DrawThings(Pix p)
         {
             var list = new List<KeyValuePair<float, Action>>(); Action<float, Action> add = (y, a) => list.Add(new KeyValuePair<float, Action>(y, a));
-            int desks = Math.Min(1 + Own("desk"), 1 + Data.DeskSpace[Place]);
+            int desks = Math.Min(1 + Own("desk"), 1 + Home.Desks);
             for (int i = 0; i < desks; i++)
             {
                 int k = i; var d = DeskOf(i - 1); Staff who = i > 0 && i <= Team.Count ? Team[i - 1] : null; bool sat = i == 0 ? Screen == Screen.Coding : who != null && who.AtDesk;
@@ -101,13 +101,11 @@ namespace GarageToGiant
                 if (!sat) add(d.Y + 38, () => Art.Chair(p, (int)d.X + 24, (int)d.Y + 38, k == 0 && Own("chair") > 0, false));
             }
             Action<string, Action<int, int>> stand = (name, draw) => { var s = Spot(name); add(s.Y, () => draw((int)s.X, (int)s.Y)); };
-            var c = Spot("couch"); add(c.Y + 24, () => Art.Couch(p, (int)c.X, (int)c.Y, Place == 1));
-            if (Own("coffee") > 0) stand("coffee", (x, y) => Art.Coffee(p, x, y, TotalHours - CoffeeAt >= Data.CoffeeHours, Clock));
-            if (Own("server") > 0) stand("server", (x, y) => Art.Server(p, x, y, Clock));
-            if (Own("plant") > 0) stand("plant", (x, y) => Art.Plant(p, x, y));
-            if (Own("zapper") > 0) stand("zapper", (x, y) => Art.Zapper(p, x, y, Clock, ZapFlash > 0));
-            if (Own("board") > 0) add(0, () => Art.Board(p, Place == 0 ? 218 : 450, Place == 0 ? 61 : 58));
-            if (Place == 1) { stand("arcade", (x, y) => Art.Arcade(p, x, y, Clock)); stand("cooler", (x, y) => Art.Cooler(p, x, y, Clock)); var t = Spot("table"); add(t.Y + 24, () => Art.Table(p, (int)t.X, (int)t.Y)); }
+            var c = Spot("couch"); add(c.Y + 24, () => Art.Couch(p, (int)c.X, (int)c.Y, Home.City));
+            foreach (var g in Things.All) if (g.Gear && HasGear(g.Id) && !(Placing && Holding == g.Id)) { string id = g.Id; stand(id, (x, y) => DrawThing(p, id, x, y)); }
+            foreach (var q in Room) if (!q.Info.Gear) { var t = q; add(q.Info.Flat ? 1 : q.Y, () => DrawThing(p, t.Id, t.X, t.Y)); }
+            if (Own("board") > 0) add(0, () => Art.Board(p, Home.Board.X, Home.Board.Y));
+            if (Home.Has("table")) { var t = Spot("table"); add(t.Y + 24, () => Art.Table(p, (int)t.X, (int)t.Y)); }
             foreach (var s in Team) if (s.Here) { var q = s; var look = Faces.Team[s.Id]; add(s.Y, () => { DrawPerson(p, LookOf(q), look, q.X, q.Y, q.Face, q.Walk, q.AtDesk); }); }
             if (Screen != Screen.Title && Screen != Screen.Naming) add(PY, () => DrawPerson(p, 0, Faces.Player, PX, PY, Face, Walk, Screen == Screen.Coding));
             foreach (var b in Bugs) { var q = b; add(b.Y, () => { bool m = Math.Abs(q.VX) + Math.Abs(q.VY) > 4; p.OvalA((int)q.X, (int)q.Y + 1, 5, 2, Art.Line, 0.3f); p.Blit(Art.Bug(q.Look, m ? (int)(Clock * 12) % 2 : 0), (int)q.X - 5, (int)q.Y - 7); }); }
@@ -142,13 +140,12 @@ namespace GarageToGiant
             Array.Clear(light, 0, light.Length);
             if (n > 0.05f)
             {
-                if (Place == 0) { Lamp(290, 160, 175, 0.85f); for (int i = 0; i < 6; i++) Lamp(150 + i * 56, 66, 40, 0.4f); Lamp(296, 250, 70, 0.5f); }
-                else { for (int i = 0; i < 4; i++) Lamp(120 + i * 155, 165, 150, 0.75f); foreach (int x in new[] { 121, 561 }) Lamp(x, 240, 80, 0.8f); Lamp(352, 22, 110, 0.6f); Lamp(360, 262, 50, 0.4f); }
-                int desks = Math.Min(1 + Own("desk"), 1 + Data.DeskSpace[Place]); if (Project != null) for (int i = 0; i < desks; i++) if (i == 0 || (i <= Team.Count && Team[i - 1].AtDesk)) { var d = DeskOf(i - 1); Lamp(d.X + 24, d.Y - 2, 34, 0.5f); }
+                foreach (var l in Home.Lamps) Lamp(l[0], l[1], l[2], l[3]); foreach (var q in Room) if (q.Info.Light > 0) Lamp(q.X, q.Y - 30, q.Info.Light, 0.8f);
+                int desks = Math.Min(1 + Own("desk"), 1 + Home.Desks); if (Project != null) for (int i = 0; i < desks; i++) if (i == 0 || (i <= Team.Count && Team[i - 1].AtDesk)) { var d = DeskOf(i - 1); Lamp(d.X + 24, d.Y - 2, 34, 0.5f); }
                 for (int i = 0; i < 2; i++) { float x = (Clock * (52 + i * 17) + i * 600) % (MapW + 700) - 100; if (i == 1) x = MapW - x; Lamp(x + (i == 0 ? 44 : -44), i == 0 ? 312 : 297, 40, 0.8f); }
                 if (Own("zapper") > 0) { var z = Spot("zapper"); Lamp(z.X, z.Y - 20, ZapFlash > 0 ? 90 : 30, 0.5f); }
             }
-            int left = Floor.Left + p.OX, right = Floor.Right + p.OX, top = (Place == 0 ? 52 : 46) + p.OY, bottom = Floor.Bottom + p.OY;
+            int left = Floor.Left + p.OX, right = Floor.Right + p.OX, top = Home.WallTop + p.OY, bottom = Floor.Bottom + p.OY;
             for (int y = 0; y < ViewH; y++) for (int x = 0; x < ViewW; x++)
                 {
                     bool inside = x >= left && x < right && y >= top && y < bottom; int i = y * ViewW + x, c = p.P[i]; float l = Math.Min(1, light[i]);

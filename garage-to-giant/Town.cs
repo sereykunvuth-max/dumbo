@@ -14,10 +14,6 @@ namespace GarageToGiant
     {
         public const int TownW = 1440, TownH = 1000, IdeasADay = 7;
 
-        // ---- Saved ----
-        public int Ideas, IdeaDay = -1, LunchDay = -1, HallDay = -1, NextHot = -1; public bool Scooter; public float CafeAt = -99;
-        public List<int> Found = new List<int>();
-
         // ---- Not saved ----
         public List<Walker> Walkers = new List<Walker>(); public List<Car> Cars = new List<Car>(); public List<Bird> Birds = new List<Bird>();
         List<PointF> ideaSpots; int ideaSpotsDay = -1; Walker talkWalker;
@@ -53,7 +49,7 @@ namespace GarageToGiant
 
         // ------------------------------------------------------ going in and out
 
-        public string HomeDoor { get { return Place == 0 ? "garage" : "tower"; } }
+        public string HomeDoor { get { return Home.Door; } }
 
         void GoOut()
         {
@@ -69,12 +65,10 @@ namespace GarageToGiant
         void FillTown()
         {
             var r = new Random(7); Walkers.Clear(); Cars.Clear(); Birds.Clear();
-            float[][] routes = { new float[] { 40, 272, 660, 272, 660, 376, 40, 376 }, new float[] { 660, 370, 30, 370, 30, 272, 660, 266 }, new float[] { 800, 272, 1410, 272, 1410, 372, 800, 372 }, new float[] { 1400, 632, 700, 632, 700, 736, 1400, 736 }, new float[] { 300, 410, 560, 410, 610, 540, 560, 640, 400, 640, 400, 480 },
-                new float[] { 60, 736, 1400, 736, 1400, 626, 60, 626 }, new float[] { 120, 810, 900, 800, 960, 870, 300, 874 }, new float[] { 1390, 376, 780, 376, 780, 620, 1390, 620 }, new float[] { 1100, 800, 1300, 820, 1200, 880, 1060, 876 }, new float[] { 392, 420, 392, 650, 90, 652, 90, 470, 200, 440 } };
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < Town.People.Length; i++)
             {
-                var p = new List<PointF>(); for (int k = 0; k < routes[i].Length; k += 2) p.Add(new PointF(routes[i][k], routes[i][k + 1])); int at = r.Next(p.Count);
-                Walkers.Add(new Walker { Id = 20 + i, Name = Town.People[i].Name, Look = Faces.Town[i], Route = p.ToArray(), Step = (at + 1) % p.Count, X = p[at].X, Y = p[at].Y, Speed = i == 5 ? 90 : i == 1 ? 58 : 22 + i * 2, Scooter = i == 5 });
+                var t = Town.People[i]; if (t.Route == null) continue; var p = new List<PointF>(); for (int k = 0; k < t.Route.Length; k += 2) p.Add(new PointF(t.Route[k], t.Route[k + 1])); int at = r.Next(p.Count);
+                Walkers.Add(new Walker { Id = 20 + i, Name = t.Name, Look = t.Look, Route = p.ToArray(), Step = (at + 1) % p.Count, X = p[at].X, Y = p[at].Y, Speed = t.Speed, Scooter = t.Scooter });
             }
             int[] ys = { 311, 337, 671, 697 }; for (int i = 0; i < 9; i++) Cars.Add(new Car { X = r.Next(TownW), Y = ys[i % 4], Speed = (i % 2 == 0 ? -1 : 1) * (54 + r.Next(26)), Color = i % 6, Kind = i == 3 ? 1 : i % 4 == 2 ? 2 : 0 });
             for (int i = 0; i < 16; i++) Birds.Add(new Bird { X = i < 9 ? 470 + r.Next(170) : 100 + r.Next(1100), Y = i < 9 ? 512 + r.Next(50) : 820 + r.Next(66), Gull = i >= 9 });

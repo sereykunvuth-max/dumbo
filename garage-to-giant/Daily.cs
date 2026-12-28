@@ -38,9 +38,6 @@ namespace GarageToGiant
 
     public partial class Game
     {
-        // ---- Saved ----
-        public readonly int[] Tasks = { -1, -1, -1 }, TaskAt = new int[3], Caught = new int[Daily.Bugs.Length]; public bool BigIdea; public List<Ask> Asks = new List<Ask>(); public int AsksDone;
-
         public bool TaskOk(int slot) { return Tasks[slot] >= 0 && TaskAt[slot] >= Daily.Tasks[Tasks[slot]].Need; }
         public int TasksDone { get { int n = 0; for (int i = 0; i < 3; i++) if (TaskOk(i)) n++; return n; } }
         public int Species { get { int n = 0; foreach (int c in Caught) if (c > 0) n++; return n; } }
@@ -83,7 +80,7 @@ namespace GarageToGiant
         void NewAsk()
         {
             if (Launches < 1 || Asks.Count >= Daily.MaxAsks || !(Asks.Count == 0 || Weekday == 0 || Weekday == 2)) return;
-            var known = new List<int>(); var all = new List<int>(); for (int i = 0; i < 10; i++) if (KindOpen(Town.People[i].Likes) && !Asks.Exists(a => Town.People[a.Who].Likes == Town.People[i].Likes)) { all.Add(i); if (Friends[i] > 0) known.Add(i); }
+            var known = new List<int>(); var all = new List<int>(); for (int i = 0; i < Friends.Length; i++) if (KindOpen(Town.People[i].Likes) && !Asks.Exists(a => Town.People[a.Who].Likes == Town.People[i].Likes)) { all.Add(i); if (Friends[i] > 0) known.Add(i); }
             if (all.Count == 0) return; var from = known.Count > 0 ? known : all; var ask = new Ask { Who = from[Rng.Next(from.Count)], Stars = Math.Min(4.5f, 3 + 0.5f * Rng.Next(0, 2 + Math.Min(2, AsksDone / 2))) }; Asks.Add(ask);
             Chip("New request from " + Town.People[ask.Who].Name, HotPink);
         }
@@ -91,7 +88,7 @@ namespace GarageToGiant
         // After a bad launch somebody asks for something you can certainly do
         void EasyWin()
         {
-            var can = new List<int>(); for (int i = 0; i < 10; i++) if (KindOpen(Town.People[i].Likes) && !Asks.Exists(a => Town.People[a.Who].Likes == Town.People[i].Likes)) can.Add(i); if (can.Count == 0) return;
+            var can = new List<int>(); for (int i = 0; i < Friends.Length; i++) if (KindOpen(Town.People[i].Likes) && !Asks.Exists(a => Town.People[a.Who].Likes == Town.People[i].Likes)) can.Add(i); if (can.Count == 0) return;
             if (Asks.Count >= Daily.MaxAsks) { Asks[0].Stars = Math.Min(Asks[0].Stars, 2.5f); return; } var ask = new Ask { Who = can[Rng.Next(can.Count)], Stars = 2.5f }; Asks.Add(ask); Chip(Town.People[ask.Who].Name + " believes in you: a new request", HotPink);
         }
 
@@ -140,7 +137,7 @@ namespace GarageToGiant
         // --------------------------------------------------------------- the evening
 
         public class Teaser { public string Text; public float K; }
-        public float NightTime; public int NightIncome, todayBugs, NightBugs; public List<Teaser> Tomorrow = new List<Teaser>();
+        public float NightTime; public int NightIncome, NightBugs; public List<Teaser> Tomorrow = new List<Teaser>();
 
         void StartNight(bool fellAsleep) { NightIncome = DayIncome; NightBugs = todayBugs; todayBugs = 0; NightTime = 0; NightTired = fellAsleep; Tomorrow = Teasers(); Screen = Screen.Night; Sound("done"); }
         public bool NightTired;
@@ -151,7 +148,7 @@ namespace GarageToGiant
             var t = new List<Teaser>(); Action<string, float> add = (s, k) => t.Add(new Teaser { Text = s, K = Clamp(k, 0, 1) });
             if (Project != null) add(Project.Done >= 1 ? Project.Name + " is ready to launch" : Project.Name + " is getting there", Project.Done);
             if (Launches > 0) { float g; string goal = GoalText(out g); add(goal, g); } add("Coding level " + (Level + 1), Xp / XpNeeded);
-            int best = -1; for (int i = 0; i < 10; i++) { int next = Friends[i] < Town.FriendAt ? Town.FriendAt : Town.BestAt; if (Friends[i] > 0 && Friends[i] < Town.BestAt && (best < 0 || next - Friends[i] < (Friends[best] < Town.FriendAt ? Town.FriendAt : Town.BestAt) - Friends[best])) best = i; }
+            int best = -1; for (int i = 0; i < Friends.Length; i++) { int next = Friends[i] < Town.FriendAt ? Town.FriendAt : Town.BestAt; if (Friends[i] > 0 && Friends[i] < Town.BestAt && (best < 0 || next - Friends[i] < (Friends[best] < Town.FriendAt ? Town.FriendAt : Town.BestAt) - Friends[best])) best = i; }
             if (best >= 0) { int next = Friends[best] < Town.FriendAt ? Town.FriendAt : Town.BestAt; add((next - Friends[best] == 1 ? "One more chat: " : "Getting closer: ") + Town.People[best].Name + (next == Town.FriendAt ? ", friend" : ", best friend"), Friends[best] / (float)next); }
             for (int i = 0; i < Growth.Goals.Length; i++) { int n = GoalCount(i); if (i != 0 && i != 1 && i != 2 && i != 7 && !Marked(i) && n > 0) add(Growth.Goals[i].Text, n / (float)Growth.Goals[i].Need); }
             for (int i = 0; i < Fund.Length; i++) if (Fund[i] > 0 && !Built(i)) add("For the town: " + Growth.Projects[i].Name, Fund[i] / (float)Growth.Projects[i].Cost);

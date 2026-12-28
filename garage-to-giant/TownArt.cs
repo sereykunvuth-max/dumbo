@@ -230,7 +230,7 @@ namespace GarageToGiant
             DrawAfterDark(p, seen);
             // Ideas glow, day and night
             var spots = IdeaSpots(); for (int i = 0; i < spots.Count; i++) if (!Found.Contains(i) && seen(spots[i].X, spots[i].Y, 30)) { int x = (int)spots[i].X, y = (int)spots[i].Y - 14 + (int)(3 * Math.Sin(Clock * 3 + i)); p.OvalA(x, y, 13, 13, Gold, 0.16f); p.OvalA(x, y, 9, 9, Gold, 0.22f); p.Oval(x, y - 1, 5, 5, Ink); p.Rect(x - 2, y + 3, 5, 5, Ink); p.Oval(x, y - 1, 4, 4, Pix.C(0xFFE05A)); p.Rect(x - 2, y - 3, 2, 2, White); p.Rect(x - 1, y + 4, 3, 1, Pix.C(0xB9B2C8)); p.Rect(x - 1, y + 6, 3, 1, Pix.C(0xB9B2C8)); p.OvalA(x, (int)spots[i].Y, 4, 1.5f, Ink, 0.3f); }
-            DrawTownPointer(p); DrawPops(p); if (TalkTime > 0 && talkWalker != null) DrawTalkCard(p, talkWalker.Look, talkWalker.Name, Town.People[Walkers.IndexOf(talkWalker)].Job, talkText, talkNote, Friends[Walkers.IndexOf(talkWalker)], talkWalker.X, talkWalker.Y);
+            DrawTownPointer(p); DrawPops(p); if (TalkTime > 0 && talkWalker != null) DrawTalkCard(p, talkWalker.Look, talkWalker.Name, Town.People[talkWalker.Id - 20].Job, talkText, talkNote, Friends[talkWalker.Id - 20], talkWalker.X, talkWalker.Y);
             return DrawTownTop(p);
         }
 
