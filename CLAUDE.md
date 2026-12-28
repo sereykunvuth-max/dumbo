@@ -9,8 +9,8 @@ This repo holds one big idea that is not built yet (a farming MMO) and several s
 | Folder | What it is | State |
 | --- | --- | --- |
 | `garage-to-giant/` | Single-player startup game in C# | In progress, the current focus |
-| `fishing-village/` | Single-player fishing game in C# | Playable first version |
-| `shadow-harvest-demo/` | An experiment | Rejected. Don't build on it |
+| `fishing-village/` | Single-player fishing game in C# | Playable first version. Not in the repo |
+| `shadow-harvest-demo/` | An experiment | Rejected. Not in the repo |
 | `index.html`, `game.js` | Dumbo, the flying elephant browser game | Works, see `README.md` |
 | (nothing yet) | The farming MMO described below | Idea only |
 
