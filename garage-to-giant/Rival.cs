@@ -28,9 +28,9 @@ namespace GarageToGiant
             rivalKind = RivalSeen % 4; if (rivalKind == 1 && rivalWho == null) rivalKind = 0; if (rivalKind == 2 && Live.Count < 2) rivalKind = 3; rivalPay = (int)(IncomeOf(rivalApp) * 14 / 100) * 100 + 1000;
         }
 
-        void CheckRival() { if (askRival && BannerTime <= 0 && soon.Count == 0 && Screen == Screen.Play && !Out && !Talking && Menu == null) { askRival = false; Open("rival"); } }
+        void CheckRival() { if (askRival && BannerTime <= 0 && soon.Count == 0 && Screen == Screen.Play && !Out && !Talking && Menu == null) Open("rival"); } // askRival stays true until you answer, so quitting can't skip it
 
-        void Decide(string label, string right, string info, bool ok, Func<string> act) { Add(label, right, info, ok, () => { rivalText = act(); RivalDay = Day; RivalSeen++; Close(); Sound("select"); ShowBanner(Rival + ", " + LongDays[Weekday], rivalText); Save(); }); }
+        void Decide(string label, string right, string info, bool ok, Func<string> act) { Add(label, right, info, ok, () => { rivalText = act(); askRival = false; RivalDay = Day; RivalSeen++; Close(); Sound("select"); ShowBanner(Rival + ", " + LongDays[Weekday], rivalText); Save(); }); }
 
         void RivalMenu(Menu m)
         {
