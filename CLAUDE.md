@@ -11,7 +11,6 @@ This repo holds one big idea that is not built yet (a farming MMO) and several s
 | `garage-to-giant/` | Single-player startup game in C# | In progress, the current focus |
 | `fishing-village/` | Single-player fishing game in C# | Playable first version. Not in the repo |
 | `shadow-harvest-demo/` | An experiment | Rejected. Not in the repo |
-| `index.html`, `game.js` | Dumbo, the flying elephant browser game | Works, see `README.md` |
 | (nothing yet) | The farming MMO described below | Idea only |
 
 New to the project? Play `garage-to-giant/GarageToGiant.exe` for 15 minutes, read `garage-to-giant/README.md`, then the "Garage to Giant" section below before you change anything.
@@ -32,14 +31,7 @@ When a feature idea is unclear, prefer the version that strengthens this loop.
 
 ## Current state
 
-None of the MMO exists yet. The repo holds a separate small game: a single-player, flappy-style flying elephant (see `README.md`). It has no server, accounts, inventory or farming.
-
-- `index.html`: page, styles and canvas
-- `game.js`: the whole game in plain JavaScript on Canvas 2D. Settings are at the top; `update(dt)` runs on a fixed 1/120 s step, and `draw()` renders separately.
-
-To run it, open `index.html` in a browser. There is no install, build, linter or test suite.
-
-The three C# projects are listed under "Start here".
+None of the MMO exists yet. The three C# projects are listed under "Start here".
 
 ## Fishing village
 
@@ -169,7 +161,7 @@ Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.ba
 Don't assume answers to these or pick one as a side effect of other work. Ask the team, then record the decision here.
 
 - Whether Garage to Giant or Fishing village becomes the main project, or the MMO still does
-- Whether the MMO builds on the existing code or starts fresh, and what happens to the elephant game
+- Whether the MMO builds on the existing code or starts fresh
 - Client engine or framework, and target platforms (browser, desktop, mobile)
 - Server language, networking and database
 - Camera view: top-down or side-on
