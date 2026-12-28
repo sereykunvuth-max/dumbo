@@ -55,7 +55,7 @@ These choices were made on purpose. Please talk about it first if you want to ch
 - **Careful play must beat rushing**, and debt must never end the game.
 - **Everything is our own.** All art and sound is made in code. Don't add real brands, or pictures and music from other games.
 
-The full list of decisions is in the "Garage to Giant" part of [CLAUDE.md](../CLAUDE.md). Update it when a decision changes. The research behind many of them is in [reports](reports/).
+The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a decision changes. The research behind many of them is in [reports](reports/).
 
 ### Rules for the code
 

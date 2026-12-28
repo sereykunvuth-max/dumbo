@@ -1,79 +1,18 @@
-# CLAUDE.md
+# Garage to Giant
 
 Shared context for developers and Claude Code.
 
-## Start here
+New here? Play `garage-to-giant/GarageToGiant.exe` for 15 minutes, read `garage-to-giant/README.md`, then read this file before you change anything.
 
-This repo holds one big idea that is not built yet (a farming MMO) and several small games. **The work is happening in `garage-to-giant/` right now.**
+## The game
 
-| Folder | What it is | State |
-| --- | --- | --- |
-| `garage-to-giant/` | Single-player startup game in C# | In progress, the current focus |
-| `fishing-village/` | Single-player fishing game in C# | Playable first version. Not in the repo |
-| `shadow-harvest-demo/` | An experiment | Rejected. Not in the repo |
-| (nothing yet) | The farming MMO described below | Idea only |
-
-New to the project? Play `garage-to-giant/GarageToGiant.exe` for 15 minutes, read `garage-to-giant/README.md`, then the "Garage to Giant" section below before you change anything.
-
-Each small game has its own decisions. They apply only to that game's folder, never to the MMO or to each other.
-
-## What we're building (the MMO, not started)
-
-A 2D open-world farming MMORPG. Players grind, mostly by farming, to get items, then sell them or trade them with other players using in-game currency.
-
-Core loop: **farm → collect items → sell or trade for currency → grow further**
-
-- **Farming** is the main activity.
-- **The world** is open, shared and 2D.
-- **The economy** is player-driven: items need to be worth grinding for and worth trading.
-
-When a feature idea is unclear, prefer the version that strengthens this loop.
-
-## Current state
-
-None of the MMO exists yet. The three C# projects are listed under "Start here".
-
-## Fishing village
-
-A single-player 2D game. You arrive at a run-down harbour with an old rod and a boat full of holes, and end up running the whole place. How it relates to the MMO is not decided: its choices below apply only to `fishing-village/` and don't settle anything under "Undecided".
-
-Core loop: **fish → sell or smoke → upgrade → repair the village → reach deeper water → catch bigger fish**
-
-Decided for this game:
-
-- 2D, seen from above at an angle. You walk around as a character.
-- C#, built with the compiler that comes with Windows, so nothing needs installing.
-- A grinding game: there should always be a next thing to earn.
-- Mostly familiar gameplay with one new part: each repaired building changes how you fish, so the village is the upgrade tree.
-- A realistic theme. Abstract or strange themes (shadows, dreams) were rejected.
-- Get the reeling fun before adding content. The player does it hundreds of times.
-
-First version: a village and pier, the reeling fight, 10 fish, a market, rod, line and bag upgrades, a boat to repair that opens the bay, a smokehouse to restore, day and night, and automatic saving.
-
-Not started: lighthouse (night fishing far out), radio tower (storm warnings), reef, open sea and deep trench, hired fishermen, cooking, villager stories, music.
-
-Code:
-
-- `Data.cs`: fish, prices, upgrades and other numbers to balance
-- `Game.cs`: rules, movement, fishing, menus and saving. No drawing or window code.
-- `Draw.cs`: all drawing (the other half of the `Game` class)
-- `Sound.cs`: sound effects, generated in code
-- `Program.cs`: window, keyboard and mouse
-- `tests/PlayTest.cs`: checks the rules, plays with a bot and saves screenshots
-
-Build with `fishing-village\build.bat`. Test with `fishing-village\tests\test.bat`.
-
-- **C# 5 only**, because of the built-in compiler: no `$"..."`, `?.`, `=>` members, `out var` or `nameof`.
-- Saves go to `%APPDATA%\FishingVillage\save.txt`. Tests must never touch the player's save.
-- After changing numbers in `Data.cs`, run the tests and check the bot's catch rates. After changing drawing, look at the screenshots they save.
-
-## Garage to Giant
-
-A single-player 2D pixel-art game. You start a software company in a garage with an old laptop and grow it into a real office. Like the fishing game, its choices apply only to its own folder and don't settle anything under "Undecided".
+A single-player 2D pixel-art game. You start a software company in a garage with an old laptop and grow it into a real office.
 
 Core loop: **plan an app → code it → launch → earn from its users → buy gear, hire people, rent AI agents → make bigger apps**
 
-Decided for this game. Talk to the team before changing one of these, and update this list when a decision changes.
+## Decisions
+
+Talk to the team before changing one of these, and update this list when a decision changes.
 
 ### Look and screen
 
@@ -111,13 +50,13 @@ Decided for this game. Talk to the team before changing one of these, and update
 
 - C#, built with the compiler that comes with Windows.
 
-### What exists and what doesn't
+## What exists and what doesn't
 
 So far: garage, office and town (shops, bank, town hall, park, beach, seven ideas to find every day, five town projects), six kinds of app in three sizes with features and ways to earn, three AI agents, four people to hire, ten townspeople to befriend, eight shop items and a scooter, ad campaigns, investors, bills every Friday, user goals up to 25 million, music, and automatic saving.
 
 Not started: a third place after the office, more people, going inside the shops, stories and events with friends, decorating.
 
-### Code
+## Code
 
 How it fits together: nearly all of the game is one class, `Game`, split over many files. `Program.cs` collects the keys and mouse, `Game.Update` changes the state, and `Game.Draw` paints one 480 x 270 picture that the window enlarges. Drawing never changes the rules. A menu is a `case` in `Menus.cs` (or the file it belongs to) that lists its choices.
 
@@ -143,7 +82,7 @@ How it fits together: nearly all of the game is one class, `Game`, split over ma
 - `Program.cs`: window, keyboard and mouse
 - `tests/PlayTest.cs`: checks the rules, plays whole games with bots and saves screenshots
 
-### Building, testing and pitfalls
+## Building, testing and pitfalls
 
 Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.bat`. `PlayTest.exe <folder> checks` and `PlayTest.exe <folder> bots` run half each and can run at the same time.
 
@@ -158,29 +97,9 @@ Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.ba
 
 ## Undecided
 
-Don't assume answers to these or pick one as a side effect of other work. Ask the team, then record the decision here.
+Don't pick an answer as a side effect of other work. Ask the team, then record the decision here.
 
-- Whether Garage to Giant or Fishing village becomes the main project, or the MMO still does
-- Whether the MMO builds on the existing code or starts fresh
-- Client engine or framework, and target platforms (browser, desktop, mobile)
-- Server language, networking and database
-- Camera view: top-down or side-on
-- World structure: one continuous map or many smaller worlds, and whether players own land
-- Trading: direct player-to-player, shops, a market, or a mix
-- Where currency enters and leaves the economy
-- What grinding includes beyond farming
-- Game name and art style
-
-## Rules for multiplayer and economy code
-
-Proposed defaults, because duplicated items or currency can ruin a trading game:
-
-- The server decides the outcome. Clients send intentions ("harvest this tile"), never results ("I now have 10 wheat").
-- Trades and sales are atomic: both sides complete or nothing changes. Retrying a request must not apply it twice.
-- Store currency as integers, never floats.
-- Crop growth and cooldowns use server time, not the player's clock.
-- Log every creation, removal and transfer of items or currency, so exploits can be traced.
-- Keep prices, growth times and drop rates in data or config, not scattered through the code.
+- Whether the game will be sold, and when
 
 ## Originality
 
