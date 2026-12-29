@@ -91,7 +91,7 @@ namespace GarageToGiant
         public Game(string savePath, int seed)
         {
             SavePath = savePath; Rng = new Random(seed);
-            Reset(); Open("title");
+            Reset(); LoadSound(); Open("title");
         }
 
         void Reset()
@@ -235,6 +235,9 @@ namespace GarageToGiant
             if (CardTier > lastCard) { lastCard = CardTier; ShowBanner("You got the " + CardNames[lastCard] + " card!", "The bank has noticed your company."); Sound("big"); }
         }
 
+        // Moves the clock ahead, and pays if a new hour starts on the way.
+        void SkipAhead(float hours) { int before = (int)Hour; Hour += hours; if ((int)Hour != before) PayHour(); }
+
         void AddWork(float w)
         {
             if (Project == null) return;
@@ -368,7 +371,7 @@ namespace GarageToGiant
         void Sleep(bool fellAsleep)
         {
             // Whatever is left of the day still happens.
-            while (Hour < Data.DayEnd) { PassTime(0.25f, false); Hour += 0.25f; if (Hour % 1 < 0.01f) Earn(); }
+            while (Hour < Data.DayEnd) { int before = (int)Hour; PassTime(0.25f, false); Hour += 0.25f; if ((int)Hour != before) Earn(); }
             foreach (var s in Team) { s.Here = s.AtDesk = s.Cheered = false; s.Path.Clear(); }
             Focus = fellAsleep ? 70 : 100; Burnt = false; PaidOut = Pending; Cash += Pending; Pending = 0;
             if (Weekday == 4)

@@ -97,7 +97,7 @@ namespace GarageToGiant
 
         void PostVideo()
         {
-            PostDay = Day; Did(Daily.Post, 1); Focus -= 5; PassTime(0.5f, true); Hour += 0.5f; var a = Live[Live.Count - 1]; double luck = Rng.NextDouble(); int views;
+            PostDay = Day; Did(Daily.Post, 1); Focus -= 5; PassTime(0.5f, true); SkipAhead(0.5f); var a = Live[Live.Count - 1]; double luck = Rng.NextDouble(); int views;
             if (Bugs.Count >= 6) { views = Rng.Next(90000, 400000); a.Users *= 0.92f; News = "Your video shows a bug on the wall. " + views.ToString("N0") + " people saw it."; Sound("no"); }
             else if (luck < 0.12) { views = Rng.Next(900000, 4000000); a.Users *= 1.6f; News = "It went viral! " + views.ToString("N0") + " views. Everyone is downloading " + a.Name + "."; Sound("big"); Confetti(); }
             else if (luck < 0.6) { views = Rng.Next(9000, 60000); a.Users *= 1.1f; News = views.ToString("N0") + " views. A few of them downloaded " + a.Name + "."; Sound("done"); }

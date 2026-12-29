@@ -332,7 +332,7 @@ namespace GarageToGiant
             put("floats", string.Join(" ", Array.ConvertAll(new[] { Hour, Focus, Xp, Fame, CoffeeAt, Owed, Earned, CloudBill, CafeAt }, F)));
             put("owns", List(Owns)); put("team", List(Team.Select(s => s.Id))); put("agents", List(Agents.Select(a => a.Tier))); put("past", List(Past)); put("found", List(Found)); put("friends", List(Friends)); put("talked", List(TalkDay));
             put("tasks", List(Tasks.Concat(TaskAt))); put("caught", List(Caught)); put("extra", List(new[] { BigIdea ? 1 : 0, AsksDone, todayBugs })); put("asks", string.Join(" ", Asks.Select(a => a.Who + " " + (int)(a.Stars * 10))));
-            put("growth", List(new[] { Perks, Marks, Made, Page, Pace, SwapDay, WindDay, MarketDay, RivalDay, RivalSeen, Overtaken ? 1 : 0, (int)RivalUsers })); put("screen", HudFull ? "1" : "0"); put("fund", List(Fund));
+            put("growth", List(new[] { Perks, Marks, Made, Page, Pace, SwapDay, WindDay, MarketDay, RivalDay, RivalSeen, Overtaken ? 1 : 0, (int)RivalUsers })); put("screen", HudFull ? "1" : "0"); put("sound", (Muted ? "1" : "0") + " " + (MusicOff ? "1" : "0")); put("rivalasks", askRival ? "1" : "0"); put("fund", List(Fund));
             put("start", Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)); put("news", News);
             put("project", Pack(Project)); foreach (var a in Live) put("live" + Live.IndexOf(a), Pack(a));
             try
@@ -347,6 +347,20 @@ namespace GarageToGiant
 
         public bool Load() { return TryLoad(SavePath) || TryLoad(SavePath + ".old"); }
 
+        // Read as soon as the game starts, so the title screen is quiet too.
+        void LoadSound()
+        {
+            if (SavePath == null) return;
+            foreach (string path in new[] { SavePath, SavePath + ".old" })
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    foreach (string l in File.ReadAllLines(path)) if (l.StartsWith("sound=")) { Muted = l.StartsWith("sound=1"); MusicOff = l.EndsWith(" 1"); return; }
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+        }
+
         // Saves from before the phone simply start with new tasks.
         void LoadDaily(Dictionary<string, string> d)
         {
@@ -357,6 +371,7 @@ namespace GarageToGiant
                 var g = List(d["growth"]); var u = List(d["fund"]); Perks = g[0] & 1023; Marks = g[1] & 1023; Made |= g[2] & 63; Page = Math.Max(0, Math.Min(Growth.Notes.Length + 1, g[3])); Pace = g[4] < 0 || g[4] > 2 ? 0 : g[4]; SwapDay = g[5]; WindDay = g[6]; MarketDay = g[7]; RivalDay = g[8]; RivalSeen = Math.Max(0, g[9]); Overtaken = g[10] == 1; RivalUsers = Math.Max(0, g[11]);
                 for (int i = 0; i < Math.Min(u.Length, Fund.Length); i++) Fund[i] = Math.Max(0, Math.Min(Growth.Projects[i].Cost, u[i])); askPick = Picks > 0;
             }
+            if (d.ContainsKey("rivalasks") && d["rivalasks"] == "1" && Place > 0 && Live.Count > 0) { PickRival(); askRival = true; }
             if (!d.ContainsKey("tasks")) { if (Launches > 0) NewTasks(); return; }
             var t = List(d["tasks"]); var c = List(d["caught"]); var e = List(d["extra"]); var q = List(d["asks"]);
             for (int i = 0; i < 3; i++) if (t[i] >= 0 && t[i] < Daily.Tasks.Length) { Tasks[i] = t[i]; TaskAt[i] = Math.Max(0, t[i + 3]); } for (int i = 0; i < Math.Min(c.Length, Caught.Length); i++) Caught[i] = Math.Max(0, c[i]);

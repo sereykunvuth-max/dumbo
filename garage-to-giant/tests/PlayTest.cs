@@ -116,6 +116,17 @@ namespace GarageToGiant
             Check(g.Unpaid == 2 && g.Team.Count == 0 && g.Cash < 0, "two weeks without pay and someone quits");
             g.Project = Work("A", 0, 0, 1); g.Open("launch"); Choose(g, "Launch it"); Run(g, 5, None); g.Update(Dt, new Controls { Use = true }); Run(g, 60, None);
             Check(g.Screen == Screen.Play && g.DailyIncome > 0, "being in debt never ends the game");
+            foreach (float bed in new[] { 18, 18.1f, 20.6f })
+            {
+                g = New(); g.Live.Add(new App { Name = "A", Users = 100000, Stars = 4 }); g.Hour = bed; float rest = g.DailyIncome * (24 - (int)bed) / 16; Call(g, "Sleep", false);
+                Check(g.DayIncome > rest * 0.7f && g.DayIncome <= rest + 1, "going to bed at " + bed.ToString("0.0") + " still pays for the rest of the day: $" + g.DayIncome);
+            }
+            foreach (float from in new[] { 10.2f, 10.7f })
+            {
+                g = New(); g.Live.Add(new App { Name = "A", Users = 100000, Stars = 4 }); g.Hour = from; Call(g, "PostVideo"); Check(g.DayIncome > 0 == from > 10.5f, "a video from " + from.ToString("0.0") + (from > 10.5f ? " pays for the hour that started" : " doesn't pay early"));
+            }
+            g = New(); g.Live.Add(new App { Name = "A", Users = 100000, Stars = 4 }); g.Day = 3; g.Hour = 18.3f; g.Open("hall"); Check(Choose(g, "Show your apps") && g.DayIncome > 0, "tech night doesn't cost you an hour of income");
+            g = New(); g.Live.Add(new App { Name = "A", Users = 100000, Stars = 4 }); g.Fund[Growth.Buses] = Growth.Projects[Growth.Buses].Cost; g.Hour = 10.9f; g.Open("bus"); Check(Choose(g, "The beach") && g.DayIncome > 0, "nor does the bus");
             // AI agents
             g = New(); g.Cash = 9000; g.Project = Work("A", 0, 1, 0.1f); g.Open("rent"); Check(Choose(g, "Midge") && g.Agents.Count == 1 && g.Cash == 9000 - Data.Ais[1].Pay, "rent an AI agent"); g.Open("rent"); Check(!Choose(g, "Sage"), "an old laptop runs only one agent"); g.Close();
             Run(g, 60, None); Check(g.Changes.Count > 0, "it writes code while you do other things: " + g.Changes.Count);
@@ -220,6 +231,12 @@ namespace GarageToGiant
             File.WriteAllText(path, ""); File.WriteAllText(path + ".old", "x"); h = new Game(path, 1); Choose(h, "Continue"); Check(h.Screen == Screen.Title && h.Menu != null, "two damaged saves don't crash");
             foreach (var f in new[] { path, path + ".old" }) File.Delete(f);
             g = New(path); g.Day = 4; g.Cash = 5000; g.Save(); g.Open("bed"); Choose(g, "Go to sleep"); g.Save(); h = new Game(path, 1); Choose(h, "Continue"); h.Open("bed"); Choose(h, "Go to sleep"); Check(h.Cash == 4400, "quitting on the bills screen doesn't charge you twice");
+            foreach (var f in new[] { path, path + ".old" }) File.Delete(f);
+            g = New(path); g.Muted = true; g.Save(); h = new Game(path, 1); Check(h.Muted && !h.MusicOff, "sound off is remembered, already on the title screen"); g.Muted = false; g.MusicOff = true; g.Save(); h = new Game(path, 1); Check(!h.Muted && h.MusicOff, "and so is music off");
+            g = New(path); Office(g); g.Live.Add(new App { Name = "Yap Box", Kind = 2, Users = 50000, Stars = 4 }); g.RivalUsers = 500000; g.Day = 0; Call(g, "NextDay");
+            h = new Game(path, 1); Choose(h, "Continue"); Run(h, 6, None); Check(h.Menu != null && h.Menu.Id == "rival", "quitting before the rival asks doesn't skip the question");
+            h.Save(); h = new Game(path, 1); Choose(h, "Continue"); Run(h, 6, None); Check(h.Menu != null && h.Menu.Id == "rival", "nor does quitting while it is on the screen");
+            Choose(h, "Ignore"); h = new Game(path, 1); Choose(h, "Continue"); Run(h, 6, None); Check(h.RivalSeen == 1 && h.Menu == null, "but once you answer, it is over");
             foreach (var f in new[] { path, path + ".old" }) File.Delete(f);
         }
 
