@@ -22,13 +22,22 @@ jobs:
           CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
         # Commit messages and titles are read from the event file, never pasted into the script.
         run: |
+          export RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           case "$GITHUB_EVENT_NAME" in
             push)
-              text=$(jq -r '"📦 \(.pusher.name) pushed to main\n" + ([.commits[] | "• " + (.message | split("\n")[0])] | .[:10] | join("\n")) + "\n\(.compare)"' "$GITHUB_EVENT_PATH") ;;
+              text=$(jq -r '
+                # A merge commit says more on its second line, the pull request title.
+                (.head_commit.message | split("\n") | map(select(length > 0 and (startswith("Co-Authored-By") | not)))) as $lines
+                | (if ($lines[0] | startswith("Merge pull request")) and ($lines | length) > 1 then $lines[1] else $lines[0] end) as $message
+                | "✅ Garage to Giant pushed to main\nCommit: \(.head_commit.id[:8])\nBy: \(.pusher.name)\nAuthor: \(.head_commit.author.name)\nMessage: \($message)\nPipeline:\n\(env.RUN_URL)"
+              ' "$GITHUB_EVENT_PATH") ;;
             pull_request)
-              text=$(jq -r '"🔀 Pull request #\(.number) \(.action) by \(.sender.login)\n\(.pull_request.title)\n\(.pull_request.html_url)"' "$GITHUB_EVENT_PATH") ;;
+              text=$(jq -r '
+                (if .action == "closed" then "❌" else "🔀" end) as $icon
+                | "\($icon) Garage to Giant pull request #\(.number) \(.action)\nCommit: \(.pull_request.head.sha[:8])\nBy: \(.sender.login)\nAuthor: \(.pull_request.user.login)\nMessage: \(.pull_request.title)\nPull request:\n\(.pull_request.html_url)"
+              ' "$GITHUB_EVENT_PATH") ;;
             *)
-              text="👋 The bot works." ;;
+              text=$(printf '✅ Garage to Giant bot works\nCommit: %s\nBy: %s\nPipeline:\n%s' "${GITHUB_SHA:0:8}" "$GITHUB_ACTOR" "$RUN_URL") ;;
           esac
           curl -sS --fail-with-body "https://api.telegram.org/bot${TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CHAT}" \
