@@ -95,6 +95,10 @@ Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.ba
 - Only enlarge the picture by whole numbers, or the pixels turn uneven.
 - After changing numbers in `Data.cs`, run the tests and compare the bots' times. After changing drawing, look at the screenshots.
 
+## Team news
+
+`.github/workflows/telegram.yml` posts pushes to `main` and pull requests to the team's Telegram group. The bot token and chat id are GitHub repository secrets (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`), never in the code.
+
 ## Undecided
 
 Don't pick an answer as a side effect of other work. Ask the team, then record the decision here.

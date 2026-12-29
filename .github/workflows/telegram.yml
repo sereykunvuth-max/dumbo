@@ -1,0 +1,35 @@
+name: Telegram news
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, closed]
+  workflow_dispatch: # the "Run workflow" button, for a test message
+
+permissions: {}
+
+jobs:
+  send:
+    # A merged pull request is already reported by the push to main.
+    # Pull requests from forks get no secrets, so skip them.
+    if: github.event_name != 'pull_request' || (!github.event.pull_request.merged && !github.event.pull_request.head.repo.fork)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the message
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        # Commit messages and titles are read from the event file, never pasted into the script.
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              text=$(jq -r '"📦 \(.pusher.name) pushed to main\n" + ([.commits[] | "• " + (.message | split("\n")[0])] | .[:10] | join("\n")) + "\n\(.compare)"' "$GITHUB_EVENT_PATH") ;;
+            pull_request)
+              text=$(jq -r '"🔀 Pull request #\(.number) \(.action) by \(.sender.login)\n\(.pull_request.title)\n\(.pull_request.html_url)"' "$GITHUB_EVENT_PATH") ;;
+            *)
+              text="👋 The bot works." ;;
+          esac
+          curl -sS --fail-with-body "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" \
+            --data-urlencode "text=${text}"
