@@ -159,14 +159,6 @@ namespace GarageToGiant
 
         // ------------------------------------------------------- over the scene
 
-        void DrawPointer(Pix p)
-        {
-            if (Screen != Screen.Play || Menu != null) return;
-            bool computer = (Launches == 0 || CanLaunch || Project == null) && Nearby() != "computer", bed = Hour > 22.5f; if (!computer && !bed) return;
-            int b = (int)(Math.Sin(Clock * 5) * 2.5), x, y; if (bed) { var c = Spot("couch"); x = (int)c.X + 26; y = (int)c.Y - 16 + b; } else { var d = DeskOf(-1); x = (int)d.X + 24; y = (int)d.Y - 30 + b; }
-            for (int i = 0; i < 7; i++) p.Rect(x - 7 + i, y + i, 15 - i * 2, 1, Art.Line); for (int i = 0; i < 5; i++) p.Rect(x - 5 + i, y + 1 + i, 11 - i * 2, 1, Gold); p.Rect(x - 5, y + 1, 11, 1, White);
-        }
-
         void DrawPops(Pix p)
         {
             foreach (var f in Pops)

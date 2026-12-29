@@ -121,9 +121,10 @@ namespace GarageToGiant
 
             // The goal: always there until your first launch, after that when it moves on
             float g; string goal = GoalText(out g); int step = (int)(Clamp(g, 0, 1) * 10); if (goal != goalSeen) { goalTime = 6; goalSeen = goal; goalStep = step; } else if (step > goalStep) { goalTime = 5; goalStep = step; }
-            if (Launches == 0 || HudFull || goalTime > 0)
+            bool keep = Launches == 0 || HudFull || Guided && Day < Guide.GoalDays && !InShop; // also for the first days, and when you seem stuck (Guide.cs)
+            if (keep || goalTime > 0)
             {
-                if (Menu == null && !PhoneOpen) goalTime -= hudDt; int room = 2 * Math.Min(ViewW / 2 - w - 12, 111); w = Math.Min(room, Pix.Width(goal) + 18); int gx = (ViewW - w) / 2, gy = 5 - (Launches == 0 || HudFull ? 0 : (int)(26 * Clamp(1 - goalTime * 4, 0, 1)));
+                if (Menu == null && !PhoneOpen) goalTime -= hudDt; int room = 2 * Math.Min(ViewW / 2 - w - 12, 111); w = Math.Min(room, Pix.Width(goal) + 18); int gx = (ViewW - w) / 2, gy = 5 - (keep ? 0 : (int)(26 * Clamp(1 - goalTime * 4, 0, 1)));
                 Panel(p, gx, gy, w, PillH); p.TextC(Fit(goal, w - 8), ViewW / 2, gy + 3, TextLight); Bar(p, gx + 7, gy + 13, w - 14, 4, g, g >= 1 ? Mint : NeonAt(g * 0.5f));
             }
             DrawCard(p); DrawFocus(p);

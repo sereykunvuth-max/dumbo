@@ -104,7 +104,7 @@ namespace GarageToGiant
         {
             if (!CanPut(id, x, y)) return false; int before = CutOff(); var q = new Placed { Id = id, X = x, Y = y }; string held = Holding; Holding = ""; Room.Add(q); // no longer in your hand, so it counts as solid
             UpdateSolids();
-            bool blocks; float px = PX, py = PY; blocks = CutOff() > before || !Reaches("computer") || !Reaches("bed") || Own("coffee") > 0 && !Reaches("coffee") || Home.Has("arcade") && !Reaches("arcade"); PX = px; PY = py;
+            bool blocks; float px = PX, py = PY; blocks = CutOff() > before || !Reaches("computer") || !Reaches("bed") || Own("coffee") > 0 && !Reaches("coffee") || Home.Has("arcade") && !Reaches("arcade") || Home.Has("cooler") && !Reaches("cooler"); PX = px; PY = py;
             if (blocks) { Room.Remove(q); Holding = held; UpdateSolids(); return false; }
             if (!q.Info.Gear) Firm.Bag[BagAt(id)]--; FreePlayer(); return true;
         }

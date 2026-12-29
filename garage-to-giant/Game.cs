@@ -161,7 +161,7 @@ namespace GarageToGiant
             if (Screen == Screen.Coding) UpdateCoding(dt, c);
             else
             {
-                if (c.Back) { Open("pause"); return; } if (c.Phone || OnChip(c)) { OpenPhone(PhoneTab); return; } if (c.Map || OnMapChip(c)) { OpenMap(); return; } ShowSoon();
+                if (c.Back) { Open("pause"); return; } if (c.Phone || OnChip(c)) { OpenPhone(PhoneTab); return; } if (c.Map || OnMapChip(c)) { OpenMap(); return; } ShowSoon(); UpdateGuide(dt);
                 MovePlayer(dt, c); Resting = true; Rest(dt * (Out && !InShop ? Data.RestOutside * (Built(Growth.Wifi) ? 1.6f : 1) : Data.RestInside) * (Has(Growth.Breath) ? 1.5f : 1) * RestBonus); CheckMarks(dt); if (Menu != null) return; CheckRival(); if (Menu != null) return;
                 if (InShop) UpdateRoom(dt, c);
                 else if (Out) { UpdateTown(dt); if (c.Use || c.Hit) UseTown(); }
@@ -416,20 +416,23 @@ namespace GarageToGiant
         void ShowBanner(string title, string text) { Banner = title; BannerText = text; BannerTime = 4.5f; }
 
         // The next thing to work towards.
-        public string GoalText(out float p)
+        public string GoalText(out float p) { string at; return GoalText(out p, out at); }
+
+        // at: where you can do it now: "computer" or a place in town. null: keep going, there is nothing to do there yet
+        string GoalText(out float p, out string at)
         {
-            p = 0;
+            p = 0; at = null;
             if (Launches == 0)
             {
-                if (Project == null) return "Go to your computer and start an app";
+                at = "computer"; if (Project == null) return "Go to your computer and start an app";
                 p = Project.Done; return p < 1 ? "Finish coding " + Project.Name : "Launch " + Project.Name + " at your computer";
             }
-            if (Own("coffee") + Own("computer") == 0) { p = Cash / (float)Data.Shop[1].Cost[0]; return "Buy something useful at your computer"; }
-            if (Team.Count == 0 && !Home.Big) { if (Own("desk") == 0) { p = Cash / (float)Data.Shop[2].Cost[0]; return "Buy an extra desk"; } p = Cash / 1200f; return "Hire your first teammate"; }
-            if (!Home.Big) { p = Cash / (float)NextHome.Price; return "Save $" + NextHome.Price.ToString("N0") + " to move to an " + NextHome.Name; }
+            if (Own("coffee") + Own("computer") == 0) { p = Cash / (float)Data.Shop[1].Cost[0]; if (p >= 1) at = "volt"; return "Buy your first gear"; }
+            if (Team.Count == 0 && !Home.Big) { if (Own("desk") == 0) { p = Cash / (float)Data.Shop[2].Cost[0]; if (p >= 1) at = "volt"; return "Buy an extra desk"; } p = Cash / 1200f; if (p >= 1) at = "computer"; return "Hire your first teammate"; }
+            if (!Home.Big) { p = Cash / (float)NextHome.Price; if (p >= 1) at = "tower"; return "Save $" + NextHome.Price.ToString("N0") + " to move to an " + NextHome.Name; }
             if (Team.Count < 4) { p = Team.Count / 4f; return "Hire all four people"; }
             if (Goal < Data.Goals.Length) { p = TotalUsers / Data.Goals[Goal]; return "Reach " + Data.Goals[Goal].ToString("N0") + " users"; }
-            for (int i = 0; i < Growth.Projects.Length; i++) if (!Built(i)) { p = Fund[i] / (float)Growth.Projects[i].Cost; return "Build for the town: " + Growth.Projects[i].Name; }
+            for (int i = 0; i < Growth.Projects.Length; i++) if (!Built(i)) { p = Fund[i] / (float)Growth.Projects[i].Cost; if (Cash >= 5000) at = "hall"; return "Build for the town: " + Growth.Projects[i].Name; }
             return "You made it! Keep growing " + Company;
         }
 
