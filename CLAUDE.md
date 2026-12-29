@@ -52,9 +52,11 @@ Talk to the team before changing one of these, and update this list when a decis
 
 ## What exists and what doesn't
 
-So far: garage, office and town (shops, bank, town hall, park, beach, seven ideas to find every day, five town projects), six kinds of app in three sizes with features and ways to earn, three AI agents, four people to hire, ten townspeople to befriend, eight shop items and a scooter, ad campaigns, investors, bills every Friday, user goals up to 25 million, music, and automatic saving.
+So far: garage, office and town (computer shop, cafe, bank and town hall to walk around in, taco truck, park, beach, seven ideas to find every day, five town projects), six kinds of app in three sizes with features and ways to earn, three AI agents, four people to hire, ten townspeople to befriend, eight shop items and a scooter, ad campaigns, investors, bills every Friday, user goals up to 25 million, decorating your home with six first items, music, and automatic saving.
 
-Not started: a third place after the office, more people, going inside the shops, stories and events with friends, decorating.
+Ready for, but not made: a third home (one entry in `Homes.cs` and a picture), more people, items that help you earn (set `Earn` or `Rest` in `Items.cs`; none does yet).
+
+Not started: stories and events with friends, playing online.
 
 ## Code
 
@@ -63,9 +65,14 @@ How it fits together: nearly all of the game is one class, `Game`, split over ma
 - `Data.cs`: apps, people, prices, goals and other numbers to balance
 - `Game.cs`: rules, time, coding, launching, bugs and team
 - `Making.cs`: planning an app, AI agents, checking their code, news and events
-- `World.cs`: the garage and office: where things stand, where you can walk, what E does
+- `State.cs`: everything a save remembers, split into the player, their company and the world, so it can go online later. The rest of the game uses short names for it, such as `Cash`
+- `Save.cs`, `OldSaves.cs`: saving and loading, and reading saves from versions 1 and 2
+- `Homes.cs`: what differs between the garage and the office, and moving. Ask `Home`, never `Place == 1`
+- `Items.cs`: things for your home, your bag, and putting them where you like
+- `Testing.cs`: the test menu
+- `World.cs`: your home: where you can walk, what E does
 - `Town.cs`: the same for the town, with its people, cars and shops
-- `Menus.cs`: menus, naming the company and saving
+- `Menus.cs`: menus and naming the company
 - `Pixels.cs`: the 480 x 270 picture everything is drawn into, and the font
 - `Art.cs`, `TownArt.cs`: sprites, rooms and the town, drawn in code. There are no image files.
 - `Computer.cs`: draws the desktop, windows, code editor and phone previews
@@ -75,23 +82,30 @@ How it fits together: nearly all of the game is one class, `Game`, split over ma
 - `People.cs`: the townspeople, their lines, friendship and contacts
 - `Daily.cs`: tasks, requests, the bug collection and what the evening screen shows
 - `Phone.cs`: draws the phone (Q) and the evening screen
+- `Rooms.cs`: everything the walk-in places in town share: doors, walking, the person at the counter, guests, closing time. `Out` stays true in there, and `Inside` is the room
+- `Volt.cs`, `Cafe.cs`, `Hall.cs`, `Bank.cs`: one room each: its look, its people and what E does. A new room also goes in `Rooms` in `Rooms.cs`
 - `Map.cs`: the big town map (M)
 - `Growth.cs`, `GrowthArt.cs`: goals and abilities, town projects, the old notes
 - `Rival.cs`: the rival company and its Tuesday decisions
 - `Sound.cs`: effects and music, generated in code
 - `Program.cs`: window, keyboard and mouse
 - `tests/PlayTest.cs`: checks the rules, plays whole games with bots and saves screenshots
+- `tests/CafeTest.cs`, `HallTest.cs`, `BankTest.cs`: the same for one room each
+- `tests/BaseTest.cs`: saves, homes, people, items and the test menu, also with a made-up home and person
 
 ## Building, testing and pitfalls
 
-Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.bat`. `PlayTest.exe <folder> checks` and `PlayTest.exe <folder> bots` run half each and can run at the same time.
+Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.bat`. `PlayTest.exe <folder> <part>` runs one part: `rules`, `base`, `sound`, `window`, `shots`, `rooms` or `bots`. The parts can run at the same time and most take seconds. `checks` is all of them except the bots.
+
+To try something quickly, start `garage-to-giant\test-mode.bat` and press F1: money, days, homes, rooms, friends and more. It has its own save (`test-save.txt`), so your company is safe.
 
 - **C# 5 only**, because of the built-in compiler: no `$"..."`, `?.`, `=>` members, `out var` or `nameof`.
 - A new `.cs` file must be added to both `build.bat` and `tests\test.bat`, or the build or the tests break.
 - A static field must not use a static field from another file when it is created. The order depends on the order of the files. Fill it on first use, as `Named` does in `Map.cs`.
-- Something new to save needs its own optional key in `Menus.cs`, so older saves still load.
+- Something new to save: a field and one line in `Keep`, both in `State.cs`. Older saves get its starting value. Things in lists are saved by id, so never rename an `Id`, a townsperson, a collection bug or an AI agent without converting old saves.
+- New people, homes and items go at the end of their list or anywhere else, but no code may count on their number.
 - Close the game before building, or Windows won't let the file be replaced.
-- Saves go to `%APPDATA%\GarageToGiant\save.txt`. Tests must never touch the player's save. Saves from version 1 are converted when loaded, and the original is kept as `save.txt.version1`.
+- Saves go to `%APPDATA%\GarageToGiant\save.txt`. Tests must never touch the player's save. Saves from versions 1 and 2 are converted when loaded, and the original is kept as `save.txt.version1` or `.version2`.
 - Only enlarge the picture by whole numbers, or the pixels turn uneven.
 - After changing numbers in `Data.cs`, run the tests and compare the bots' times. After changing drawing, look at the screenshots.
 
@@ -104,6 +118,8 @@ Build with `garage-to-giant\build.bat`. Test with `garage-to-giant\tests\test.ba
 Don't pick an answer as a side effect of other work. Ask the team, then record the decision here.
 
 - Whether the game will be sold, and when
+- Going online. One of us wants it eventually, as co-op or an MMORPG; the other hasn't confirmed. Until then it is single-player, but `State.cs` is ready for it.
+- Also proposed by one of us: players collect money, bugs and new items that help them earn more, and there is no ending for now
 
 ## Originality
 

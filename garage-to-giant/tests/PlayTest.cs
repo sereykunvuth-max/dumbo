@@ -15,25 +15,26 @@ using System.Windows.Forms;
 
 namespace GarageToGiant
 {
-    static class PlayTest
+    static partial class PlayTest
     {
         static string dir; static int failed;
         const float Dt = 1 / 60f;
         static void Check(bool ok, string what) { if (!ok) failed++; Console.WriteLine((ok ? "  ok    " : "  FAIL  ") + what); }
 
+        static bool Part(string asked, string one) { return asked == one || asked == "checks" || asked == "all"; }
+
         [STAThread]
         static int Main(string[] a)
         {
             dir = a[0]; string part = a.Length > 1 ? a[1] : "all"; // "checks" and "bots" can run at the same time
-            if (part != "bots")
-            {
-                Console.WriteLine("Rules"); Rules();
-                Console.WriteLine("Saving"); Saving();
-                Console.WriteLine("Sound"); SoundData();
-                Console.WriteLine("Window (not shown)"); Window();
-                Console.WriteLine("Screenshots and speed"); Shots(); NewShots();
-            }
-            if (part != "checks") { Console.WriteLine("Bots"); Bots(); }
+            // "checks" is everything but the bots. Each of its parts can also run alone, at the same time as the others
+            if (Part(part, "rules")) { Console.WriteLine("Rules"); Rules(); Console.WriteLine("Saving"); Saving(); }
+            if (Part(part, "base")) { Console.WriteLine("Base"); Base(); } // saves, homes, people, items and the test menu
+            if (Part(part, "sound")) { Console.WriteLine("Sound"); SoundData(); }
+            if (Part(part, "window")) { Console.WriteLine("Window (not shown)"); Window(); }
+            if (Part(part, "shots")) { Console.WriteLine("Screenshots and speed"); Shots(); NewShots(); }
+            if (Part(part, "rooms")) { Console.WriteLine("Rooms"); AllRooms(); } // the places in town you can walk into
+            if (part == "all" || part == "bots") { Console.WriteLine("Bots"); Bots(); }
             Console.WriteLine(failed == 0 ? "All checks passed." : failed + " checks FAILED.");
             return failed == 0 ? 0 : 1;
         }
@@ -62,7 +63,7 @@ namespace GarageToGiant
         }
         static void Own(Game g, params int[] owns) { Array.Copy(owns, g.Owns, owns.Length); g.UpdateSolids(); }
         static App Work(string name, int kind, int size, float done) { return new App { Name = name, Kind = kind, Size = size, Work = Data.Sizes[size].Work * done }; }
-        static void Office(Game g) { g.Cash = Data.OfficeCost + 40000; g.Open("move"); Choose(g, "Move in"); }
+        static void Office(Game g) { g.Cash = Homes.All[1].Price + 40000; g.Open("move"); Choose(g, "Move in"); }
 
         static void Rules()
         {
@@ -90,7 +91,7 @@ namespace GarageToGiant
             g.Bugs.Clear(); g.AddBug(300, 180); for (float t = 0; t < 25 && g.Bugs.Count > 0; t += Dt) { var b = g.Bugs[0]; g.Update(Dt, new Controls { X = b.X - g.PX, Y = b.Y - g.PY }); }
             Check(g.Bugs.Count == 0 && g.Squashed > 0, "you can catch a bug by walking into it");
 
-            Check(Data.StartCash + Data.FirstBonus - Data.People[1].Pay >= Data.Rent[0] + 800, "after the first app you can afford a desk, a coder and the rent");
+            Check(Data.StartCash + Data.FirstBonus - Data.People[1].Pay >= Homes.All[0].Rent + 800, "after the first app you can afford a desk, a coder and the rent");
             g = New(); g.Cash = 10000; g.Open("hire"); Check(!Choose(g, "Otto"), "no hiring without a desk");
             g.Open("shop"); Check(Choose(g, "Extra desk") && g.Cash == 9200, "buy a desk"); g.Open("hire"); Check(Choose(g, "Otto") && g.Team.Count == 1 && g.Cash == 7800, "hire Otto");
             g.Close(); g.Project = Work("A", 0, 1, 0.1f); w = g.Project.Work; Run(g, 40, None); Check(g.Team[0].AtDesk && g.Project.Work > w, "Otto walks to the desk and codes");
@@ -98,7 +99,7 @@ namespace GarageToGiant
             for (int place = 0; place < 2; place++)
             {
                 g = New(); if (place == 1) Office(g); Own(g, 3, 1, 4, 1, 1, 1, 1, 1); g.Close();
-                for (int i = 0; i < Data.DeskSpace[place]; i++) g.Team.Add(new Staff { Id = i });
+                for (int i = 0; i < Homes.All[place].Desks; i++) g.Team.Add(new Staff { Id = i });
                 g.Hour = 11.2f; Run(g, 22, None); string where = place == 0 ? "garage" : "office";
                 Check(g.Team.All(s => s.Here && (s.AtDesk || s.Info.Hunts)), where + ": everyone reaches their desk");
                 g.Hour = 19.1f; Run(g, 25, None); Check(g.Team.All(s => !s.Here), where + ": everyone goes home");
@@ -194,24 +195,54 @@ namespace GarageToGiant
             g.Update(Dt, new Controls { Phone = true }); Check(g.PhoneOpen, "Q opens the phone"); float hour = g.Hour; Run(g, 1, None); Check(g.Hour == hour, "time stands still while you look at it"); g.Update(Dt, new Controls { Right = true }); g.Update(Dt, new Controls { Back = true }); Check(!g.PhoneOpen && g.PhoneTab == 1 && g.Menu == null, "and Esc closes it");
         }
 
+        static Game AtRoom(string id, float hour, string save = null) { var g = New(save); Call(g, "GoOut"); g.Hour = hour; g.Cash = 90000; g.Launches = 3; var p = Game.Places.First(q => q.Id == id); g.PX = p.X; g.PY = p.Y + 6; g.Update(Dt, new Controls { Use = true }); g.Fade = g.BannerTime = 0; return g; }
+        static void StandAt(Game g, string display) { var d = g.Inside.Displays.First(q => q.Id == display); var start = new PointF(g.Inside.DoorX, g.Inside.Floor.Bottom - 6); g.PX = start.X; g.PY = start.Y; foreach (var q in Bot.Reach(g)) { g.PX = q.X; g.PY = q.Y; if (!g.AtCounter && g.NearDisplay() == d && g.Prompt() == g.Inside.Prompt(d)) return; } g.PX = start.X; g.PY = start.Y; }
+        static void AllRooms() { foreach (var r in New().Rooms) RoomRules(r.Id); VoltRules(); CafeRules(); HallRules(); BankRules(); VoltShots(); CafeShots(); HallShots(); BankShots(); }
+
+        // True for every room. Things only one room has are checked in its own rules.
+        static void RoomRules(string id)
+        {
+            var g = AtRoom(id, 12); var door = Game.Places.First(q => q.Id == id); Check(g.InShop && g.Inside.Id == id && g.Out && g.Menu == null && g.CanStand(g.PX, g.PY), id + ": E at the door takes you inside"); if (!g.InShop) return;
+            var r = g.Inside; var reach = Bot.Reach(g); float x = g.PX, y = g.PY; bool counter = false; foreach (var q in reach) { g.PX = q.X; g.PY = q.Y; if (g.AtCounter) counter = true; } string missing = ""; foreach (var d in r.Displays) if (r.Prompt(d) != "") { StandAt(g, d.Id); if (g.NearDisplay() != d) missing += " " + d.Id; }
+            Check(counter && missing == "", id + ": you can walk to the counter and to everything you can use" + missing);
+            g.PX = r.Counter.X + r.Counter.Width / 2; g.PY = r.Counter.Bottom + 8; g.Update(Dt, new Controls { Use = true }); Check(g.Menu != null && g.Menu.Id == r.Menus[0] && !g.OnComputer && Choose(g, "Chat with " + r.Keeper) && g.Menu == null && g.Talking, id + ": " + r.Keeper + " helps you and talks to you");
+            foreach (var line in r.Lines) if (Pix.Wrap(line, 224).Count > 3 || line.Any(ch => !Pix.CanWrite(ch))) Check(false, r.Keeper + " says too much: " + line);
+            int ideas = g.Found.Count; g.PX = x; g.PY = y; Run(g, 1, new Controls { Y = 1 }); Check(!g.InShop && g.Out && Math.Abs(g.PX - door.X) < 2 && g.CanStand(g.PX, g.PY) && g.Found.Count == ideas, id + ": walk out of the door, back to the street");
+            g = AtRoom(id, 20.95f); bool was = g.InShop; Run(g, 12, None); bool shut = was && !g.InShop && g.Out; g.PX = door.X; g.PY = door.Y + 6; g.Update(Dt, new Controls { Use = true }); Check(shut && !g.InShop, id + ": closes at nine, and you are back on the street");
+            string path = Path.Combine(dir, id + "save.txt"); foreach (var f in new[] { path, path + ".old" }) File.Delete(f); g = AtRoom(id, 12, path); g.Save(); g = new Game(path, 1); Choose(g, "Continue"); Check(!g.InShop && !g.Out && g.CanStand(g.PX, g.PY), id + ": saving in here brings you back at home"); foreach (var f in new[] { path, path + ".old" }) File.Delete(f);
+            g = AtRoom(id, 14); g.PY -= 30; Settle(g); g.Pops.Clear(); float hud = Covered(g); Check(hud < 0.09f, id + ": a quiet moment leaves the screen free: " + (hud * 100).ToString("0.0") + "% covered"); Speed(g, id);
+        }
+
+        static void VoltRules()
+        {
+            var g = AtRoom("volt", 12); Check(Data.Shop.All(i => g.Inside.Displays.Any(d => d.Id == i.Id)), "volt: everything on the list is on display");
+            bool right = true; foreach (var d in g.Inside.Displays) { StandAt(g, d.Id); g.Update(Dt, new Controls { Use = true }); var item = Data.Shop.FirstOrDefault(i => i.Id == d.Id); string want = item == null ? "E-scooter" : d.Id == "computer" ? Data.ComputerNames[1] : item.Name; if (g.Menu == null || g.OnComputer || g.Menu.Options[g.Menu.Selected].Label != want) right = false; g.Close(); }
+            Check(right, "volt: E at a display picks that item"); StandAt(g, "coffee"); g.Update(Dt, new Controls { Use = true }); int cash = g.Cash; Check(Choose(g, "Coffee machine") && cash - g.Cash == Data.Shop[1].Cost[0] * 9 / 10 && g.Own("coffee") == 1, "the computer shop is 10% cheaper");
+        }
+
+        static void VoltShots()
+        {
+            var g = AtRoom("volt", 14); Own(g, 1, 0, 1, 1); Run(g, .3f, None); Shot(g, "51-volt"); Settle(g); g.Pops.Clear(); StandAt(g, "scooter"); Shot(g, "52-volt-display"); g.PX = 240; g.PY = 162; g.Update(Dt, new Controls { Use = true }); Shot(g, "53-volt-counter"); Choose(g, "Chat"); Run(g, 3, None); Shot(g, "54-volt-chat");
+        }
+
         static void Town()
         {
+            foreach (int place in new[] { 0, 1 }) { bool every = true; foreach (float fps in new[] { 30f, 60f, 144f }) for (float s = 0; s < 3; s += 0.2f) { var o = New(); if (place == 1) Office(o); o.PX = o.Spot("door").X; o.PY = o.Floor.Bottom - 20 + s; for (int i = 0; i < fps * 2 && !o.Out; i++) o.Update(1 / fps, new Controls { Y = 1 }); if (!o.Out) { every = false; continue; } o.PY = 256; o.Update(Dt, new Controls { Use = true }); if (o.Out || !o.CanStand(o.PX, o.PY)) every = false; } Check(every, (place == 0 ? "garage" : "office") + ": you can always walk out of the door, and back in"); }
             var g = New(); g.PX = 296; g.PY = 200; Run(g, 1.2f, new Controls { Y = 1 }); Check(g.Out, "walk out of the garage into town"); g.Fade = 0;
             var reach = Bot.Reach(g); Check(Game.Places.All(p => reach.Any(q => Math.Abs(q.X - p.X) < 13 && q.Y > p.Y - 3 && q.Y < p.Y + 20)), "you can walk to every place in town");
             bool all = true; for (int day = 0; day < 60; day++) { g.Day = day; foreach (var s in g.IdeaSpots()) if (!reach.Any(q => Game.Dist(q.X, q.Y, s.X, s.Y) < 9)) all = false; } g.Day = 0; Check(all, "every idea can be reached, 60 days in a row");
             var i0 = g.IdeaSpots()[0]; g.PX = i0.X; g.PY = i0.Y; Run(g, .1f, None); Check(g.Ideas == 1 && g.Found.Count == 1, "you can pick up an idea");
             float moved = 0; foreach (var w in g.Walkers) moved -= w.X + w.Y; Run(g, 20, None); Check(g.Walkers.All(w => g.TownFree(w.X, w.Y, 0)), "nobody walks through walls");
             Action<string> go = id => { var p = Game.Places.First(q => q.Id == id); g.PX = p.X; g.PY = p.Y + 6; g.Close(); g.Update(Dt, new Controls { Use = true }); };
-            g.Hour = 10; go("volt"); int cash = g.Cash; Check(g.Menu != null && !g.OnComputer && Choose(g, "Coffee machine") && cash - g.Cash == Data.Shop[1].Cost[0] * 9 / 10, "the computer shop is 10% cheaper");
-            g.Focus = 20; go("cafe"); Check(Choose(g, "Coffee") && g.Focus > 39, "coffee at the cafe"); go("bank"); Check(g.Menu != null && g.Menu.Id == "money", "the bank opens"); g.Update(Dt, new Controls { Back = true }); Check(g.Menu == null, "and Esc leaves it");
-            go("tower"); Check(g.Menu != null && g.Menu.Id == "move", "ask about the office in the tower"); g.Close(); go("hall"); Check(g.Menu != null && g.Menu.Id == "hall", "the town hall has plans for the town"); g.Close();
+            g.Hour = 10;
+            go("tower"); Check(g.Menu != null && g.Menu.Id == "move", "ask about the office in the tower"); g.Close();
             var wk = g.Walkers[0]; g.PX = wk.X + 14; g.PY = wk.Y; if (g.NearPlace() == null) { g.Update(Dt, new Controls { Use = true }); Check(g.TalkTime > 0, "people in town talk"); }
             var pals = New(); pals.GetType().GetMethod("GoOut", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(pals, null); var say = pals.GetType().GetMethod("TalkToWalker", BindingFlags.NonPublic | BindingFlags.Instance); pals.Project = Work("H", 1, 1, 0.1f);
             for (int day = 0; day < 9; day++) { pals.Day = day; for (int k = 0; k < 2; k++) foreach (var q in pals.Walkers) say.Invoke(pals, new object[] { q }); if (day == 1) Check(pals.FriendCount == 0, "two days of talking is not a friendship yet"); if (day == 3) Check(pals.FriendCount == 10, "after a few days everybody is a friend"); }
             Check(Enumerable.Range(0, 10).All(k => pals.FriendLevel(k) == 3) && pals.Friends[0] == 9 && pals.Project.Work > Data.Sizes[1].Work * 0.1f, "talking twice a day counts once, and friends help");
             DailyRules(); GrowthRules();
-            var looks = Faces.Town.Concat(Faces.Team).Concat(new[] { Faces.Player }).ToArray(); var seen = new List<Pix>(); foreach (var l in looks) { var f = new Pix(56, 56); Faces.Portrait(f, 0, 0, l, 1, false); seen.Add(f); }
-            Check(looks.Length == 15 && Enumerable.Range(0, 15).All(x => Enumerable.Range(0, x).All(y => seen[x].P.Where((c, k) => c != seen[y].P[k]).Count() > 700)), "fifteen people, fifteen different faces");
+            var looks = Faces.Town.Concat(Faces.Team).Concat(new[] { Faces.Player }).Concat(g.Rooms.Select(r => r.Look)).Concat(new[] { Bank.Vesper }).ToArray(); var seen = new List<Pix>(); foreach (var l in looks) { var f = new Pix(56, 56); Faces.Portrait(f, 0, 0, l, 1, false); seen.Add(f); }
+            Check(looks.Length == 20 && Enumerable.Range(0, 20).All(x => Enumerable.Range(0, x).All(y => seen[x].P.Where((c, k) => c != seen[y].P[k]).Count() > 700)), "twenty people, twenty different faces");
             foreach (var t in GarageToGiant.Town.People) foreach (var line in t.Talk.Concat(new[] { t.Meet, t.Friend, t.Best, t.Love.Replace("{app}", "Sleepy Kingdom"), t.Hate.Replace("{app}", "Sleepy Kingdom"), t.Night })) if (Pix.Wrap(line, 224).Count > 3 || line.Any(ch => !Pix.CanWrite(ch))) Check(false, t.Name + " says too much: " + line);
             foreach (var t in Data.People) foreach (var line in t.Lines) if (Pix.Wrap(line, 224).Count > 3) Check(false, "too long: " + line);
             go("garage"); Check(!g.Out && g.Walkable(g.PX, g.PY, 6), "go back inside"); g.PX = 296; g.PY = 200; Run(g, 1.2f, new Controls { Y = 1 }); g.Hour = 23.95f; Run(g, 3, None); Morning(g); Check(!g.Out && g.Day == 1, "fall asleep in town, wake up at home");
@@ -226,7 +257,7 @@ namespace GarageToGiant
             Check(h.Tasks.SequenceEqual(g.Tasks) && h.TaskAt.SequenceEqual(g.TaskAt) && h.Caught[11] == 2 && h.BigIdea && h.Asks.Count == 1 && h.Asks[0].Who == 7 && h.Asks[0].Stars == 3.5f, "tasks, requests and the collection are saved"); Check(h.Perks == 5 && h.Marks == 9 && h.Page == 3 && h.Pace == 1 && h.Fund[2] == 777 && h.RivalUsers == 5000 && h.RivalSeen == 2 && (h.Made & 4) == 4, "abilities, notes, town projects and the rival are saved"); Check(h.Friends[3] == 5 && h.TalkDay[3] == 8 && h.TalkDay[4] == -1, "friendships are saved"); Check(h.Company == g.Company && h.Cash == g.Cash && h.Place == 1 && h.Day == 8 && Math.Abs(h.Hour - 15.25f) < 0.1f && h.Team.Count == 2 && h.Team[0].Id == 2 && h.Own("desk") == 3 && h.Project.Name == "Taco Rocket" && Math.Abs(h.Project.Design - 12.5f) < 0.01f && h.Live[0].Users == 777.5f && h.Bugs.Count == 1 && h.Ads == 3 && h.Goal == 2 && h.Agents.Count == 1 && h.Agents[0].Tier == 2 && h.Changes.Count == 1 && h.Past.Count == 2 && h.News == "Big = news" && h.Ideas == 3 && h.Scooter && h.Earned == 1234 && h.Project.Features == 5 && h.Project.Color == 3 && h.Date == g.Date, "everything comes back");
             File.WriteAllText(path, "version=1\ncompany=uu\nnumbers=340 1 2 1 0 0 0 0 0 90 5 0 0 0\nfloats=8 70 16.9 1.063 -99 0.796\nowns=0 0 0 0 0 0 0 0\nteam=\nproject=\nlive0=Angry Penguin|0|0|1|120|0|210.789|3.5|284.85\n"); h = new Game(path, 1); Choose(h, "Continue");
             Check(h.Company == "uu" && h.Cash == 3400 && h.Day == 1 && (int)h.Live[0].Users == 4215 && File.Exists(path + ".version1"), "a save from the first version still works, and a copy is kept"); File.Delete(path + ".version1"); g.Save(); g.Save();
-            string older = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), @"(numbers=.*) \d+(\r?\n)", "$1$2"), at2 = path + "2"; File.WriteAllText(at2, older); h = new Game(at2, 1); Check(older.Length < File.ReadAllText(path).Length && h.Load() && h.Company == "Pixel Pals" && h.Pending == 0, "a save from before the bank card still loads");
+            string older = System.Text.RegularExpressions.Regex.Replace(Version2, @"(numbers=.*) \d+(\r?\n)", "$1$2"), at2 = path + "2"; foreach (var f in new[] { at2, at2 + ".old" }) File.Delete(f); File.WriteAllText(at2, older); h = new Game(at2, 1); Check(older.Length < Version2.Length && h.Load() && h.Company == "Old Friends" && h.Pending == 0, "a save from before the bank card still loads");
             File.WriteAllText(path, "version=1\nnumbers=oops"); h = new Game(path, 1); Check(h.Load() && h.Company == "Pixel Pals", "a damaged save falls back to the backup");
             File.WriteAllText(path, ""); File.WriteAllText(path + ".old", "x"); h = new Game(path, 1); Choose(h, "Continue"); Check(h.Screen == Screen.Title && h.Menu != null, "two damaged saves don't crash");
             foreach (var f in new[] { path, path + ".old" }) File.Delete(f);
@@ -330,7 +361,7 @@ namespace GarageToGiant
             g.TaskAt[0] = 40; g.TaskAt[1] = 1; g.TaskAt[2] = 1; g.Asks.Clear(); g.Asks.Add(new Ask { Who = 6, Stars = 3.5f }); g.Asks.Add(new Ask { Who = 8, Stars = 4 }); for (int k = 0; k < 9; k++) g.Caught[k] = k % 5; g.Caught[11] = 1; g.PhoneBug = 3;
             for (int k = 0; k < 3; k++) { g.OpenPhone(k); Shot(g, "8" + k + "-phone"); } g.Marks = 0x215; g.Perks = 1; g.OpenPhone(3); Shot(g, "85-goals"); g.PhonePerks = true; g.Perks = 0x2D; Shot(g, "86-perks"); g.PhonePerks = false; g.Page = 3; g.PhoneNote = 2; g.OpenPhone(4); Shot(g, "87-notes"); g.PhoneOpen = false; g.Open("perk"); Shot(g, "88-perk"); g.Fund[0] = 6000; g.Hour = 12; g.Open("hall"); Shot(g, "89-hall"); g.Close();
             for (int k = 0; k < 5; k++) g.Fund[k] = Growth.Projects[k].Cost; g.Page = 0; Action<string, float, float, float> visit = (n, x, y, hh) => { g.PX = x; g.PY = y; g.Hour = hh; g.SnapCamera(); g.Update(Dt, None); g.Close(); g.PhoneOpen = false; Shot(g, n); };
-            visit("a0-school", 690, 274, 13); visit("a1-market", 262, 830, 21); visit("a2-drones", 250, 600, 21.5f); visit("a3-park", 520, 560, 14); visit("a4-stop-note", 270, 285, 10); g.Fund[2] = 0; g.PX = 330; g.PY = 400; Call(g, "Did", Daily.Idea, 1); Shot(g, "83-chip"); g.Hour = 23; int dayNow = g.Day; Call(g, "StartNight", false); Run(g, 3, None); Shot(g, "84-night"); g.Screen = Screen.Play; g.Hour = 12; for (int k = 0; k < 10; k++) { g.Friends[k] = k * 2 % 11; } g.Open("computer"); g.Open("contacts"); g.Menu.Selected = 4; Shot(g, "70-contacts"); g.Menu.Selected = 0; Shot(g, "72-contacts"); Check(g.OnComputer, "contacts open on the computer"); g.Open("hire"); g.Menu.Selected = 1; Shot(g, "71-hire"); g.Close(); g.PX = 330; g.PY = 256; g.Close(); g.Update(Dt, new Controls { Use = true }); Shot(g, "51-volt");
+            visit("a0-school", 690, 274, 13); visit("a1-market", 262, 830, 21); visit("a2-drones", 250, 600, 21.5f); visit("a3-park", 520, 560, 14); visit("a4-stop-note", 270, 285, 10); g.Fund[2] = 0; g.PX = 330; g.PY = 400; Call(g, "Did", Daily.Idea, 1); Shot(g, "83-chip"); g.Hour = 23; int dayNow = g.Day; Call(g, "StartNight", false); Run(g, 3, None); Shot(g, "84-night"); g.Screen = Screen.Play; g.Hour = 12; for (int k = 0; k < 10; k++) { g.Friends[k] = k * 2 % 11; } g.Open("computer"); g.Open("contacts"); g.Menu.Selected = 4; Shot(g, "70-contacts"); g.Menu.Selected = 0; Shot(g, "72-contacts"); Check(g.OnComputer, "contacts open on the computer"); g.Open("hire"); g.Menu.Selected = 1; Shot(g, "71-hire"); g.Close();
         }
         static void Shots(string name, Game g, string menu) { g.Open(menu); Shot(g, name); }
 
@@ -418,13 +449,13 @@ namespace GarageToGiant
         void Office()
         {
             if (g.Menu == null || g.Menu.Id != "computer") return;
-            bool office = g.Place == 1; int room = Data.DeskSpace[g.Place];
+            bool office = g.Place == 1; int room = g.Home.Desks;
             if (g.Launches > 0)
             {
                 BuyItem("coffee", 1); if (g.Team.Count < room && g.Own("desk") == g.Team.Count) BuyItem("desk", room);
                 foreach (int id in office ? new[] { 1, 2, 0, 3 } : new[] { 1, 2 }) if (!g.Team.Exists(s => s.Id == id) && g.Own("desk") > g.Team.Count && g.Team.Count < room) { Buy("hire", Data.People[id].Name, Data.People[id].Pay * 2); break; }
                 BuyItem("computer", 1); BuyItem("chair", 1); BuyItem("plant", 1); BuyItem("board", 1); if (g.Cash > 9000 || office) BuyItem("computer", office ? 3 : 2); if (office) { BuyItem("server", 1); BuyItem("zapper", 1); if (g.Team.Count == room && g.Own("computer") == 3) Buy("shop", "Ad campaign", Data.AdCost(g.Ads)); }
-                if (!office && g.Cash > Data.OfficeCost + 3000) { g.Open("move"); if (Choose("Move in")) return; g.Open("computer"); }
+                if (!office && g.Cash > Homes.All[1].Price + 3000) { g.Open("move"); if (Choose("Move in")) return; g.Open("computer"); }
             }
             if (office && g.Team.Count == room) for (int i = 0; i < 5; i++) if (!g.Built(i)) { int left = Growth.Projects[i].Cost - g.Fund[i]; if (g.Cash - left > g.WeeklyBills * 2) { g.Open("hall"); Choose(Growth.Projects[i].Name); Choose("Pay the rest"); Towns += " " + (i + 1) + "@" + (Time / 60).ToString("0"); g.Close(); g.Open("computer"); } break; }
             if (g.Project == null)
@@ -491,7 +522,7 @@ namespace GarageToGiant
             {
                 var c = q.Dequeue();
                 if (goal(ox + c.X * S, oy + c.Y * S)) { var path = new List<PointF>(); while (c != start) { path.Add(new PointF(ox + c.X * S, oy + c.Y * S)); c = from[c]; } path.Add(new PointF(ox, oy)); path.Reverse(); return path; }
-                foreach (var d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) }) { var n = new Point(c.X + d.X, c.Y + d.Y); if (!from.ContainsKey(n) && (g.Out ? g.TownFree(ox + n.X * S, oy + n.Y * S, 6) : g.Walkable(ox + n.X * S, oy + n.Y * S, 6))) { from[n] = c; q.Enqueue(n); } }
+                foreach (var d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) }) { var n = new Point(c.X + d.X, c.Y + d.Y); if (!from.ContainsKey(n) && g.CanStand(ox + n.X * S, oy + n.Y * S)) { from[n] = c; q.Enqueue(n); } }
             }
             return null;
         }

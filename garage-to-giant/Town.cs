@@ -6,17 +6,13 @@ using System.Drawing;
 namespace GarageToGiant
 {
     public class TownPlace { public string Id, Name; public int X, Y; }
-    public class Walker { public string Name; public Look Look; public PointF[] Route; public int Step, Id, Line, Face = 1; public float X, Y, Speed, Walk, Wait; public bool Scooter; }
+    public class Walker { public string Name; public Look Look; public PointF[] Route; public int Step, Id, Line, Face = 1; public float X, Y, Speed, Walk, Wait; public bool Scooter, Sits; }
     public class Car { public float X, Speed, Now; public int Y, Color, Kind; } // Kind: 0 car, 1 bus, 2 delivery van
     public class Bird { public float X, Y, VX, VY, Up, Timer; public bool Gull; }
 
     public partial class Game
     {
         public const int TownW = 1440, TownH = 1000, IdeasADay = 7;
-
-        // ---- Saved ----
-        public int Ideas, IdeaDay = -1, LunchDay = -1, HallDay = -1, NextHot = -1; public bool Scooter; public float CafeAt = -99;
-        public List<int> Found = new List<int>();
 
         // ---- Not saved ----
         public List<Walker> Walkers = new List<Walker>(); public List<Car> Cars = new List<Car>(); public List<Bird> Birds = new List<Bird>();
@@ -53,7 +49,7 @@ namespace GarageToGiant
 
         // ------------------------------------------------------ going in and out
 
-        public string HomeDoor { get { return Place == 0 ? "garage" : "tower"; } }
+        public string HomeDoor { get { return Home.Door; } }
 
         void GoOut()
         {
@@ -69,12 +65,10 @@ namespace GarageToGiant
         void FillTown()
         {
             var r = new Random(7); Walkers.Clear(); Cars.Clear(); Birds.Clear();
-            float[][] routes = { new float[] { 40, 272, 660, 272, 660, 376, 40, 376 }, new float[] { 660, 370, 30, 370, 30, 272, 660, 266 }, new float[] { 800, 272, 1410, 272, 1410, 372, 800, 372 }, new float[] { 1400, 632, 700, 632, 700, 736, 1400, 736 }, new float[] { 300, 410, 560, 410, 610, 540, 560, 640, 400, 640, 400, 480 },
-                new float[] { 60, 736, 1400, 736, 1400, 626, 60, 626 }, new float[] { 120, 810, 900, 800, 960, 870, 300, 874 }, new float[] { 1390, 376, 780, 376, 780, 620, 1390, 620 }, new float[] { 1100, 800, 1300, 820, 1200, 880, 1060, 876 }, new float[] { 392, 420, 392, 650, 90, 652, 90, 470, 200, 440 } };
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < Town.People.Length; i++)
             {
-                var p = new List<PointF>(); for (int k = 0; k < routes[i].Length; k += 2) p.Add(new PointF(routes[i][k], routes[i][k + 1])); int at = r.Next(p.Count);
-                Walkers.Add(new Walker { Id = 20 + i, Name = Town.People[i].Name, Look = Faces.Town[i], Route = p.ToArray(), Step = (at + 1) % p.Count, X = p[at].X, Y = p[at].Y, Speed = i == 5 ? 90 : i == 1 ? 58 : 22 + i * 2, Scooter = i == 5 });
+                var t = Town.People[i]; if (t.Route == null) continue; var p = new List<PointF>(); for (int k = 0; k < t.Route.Length; k += 2) p.Add(new PointF(t.Route[k], t.Route[k + 1])); int at = r.Next(p.Count);
+                Walkers.Add(new Walker { Id = 20 + i, Name = t.Name, Look = t.Look, Route = p.ToArray(), Step = (at + 1) % p.Count, X = p[at].X, Y = p[at].Y, Speed = t.Speed, Scooter = t.Scooter });
             }
             int[] ys = { 311, 337, 671, 697 }; for (int i = 0; i < 9; i++) Cars.Add(new Car { X = r.Next(TownW), Y = ys[i % 4], Speed = (i % 2 == 0 ? -1 : 1) * (54 + r.Next(26)), Color = i % 6, Kind = i == 3 ? 1 : i % 4 == 2 ? 2 : 0 });
             for (int i = 0; i < 16; i++) Birds.Add(new Bird { X = i < 9 ? 470 + r.Next(170) : 100 + r.Next(1100), Y = i < 9 ? 512 + r.Next(50) : 820 + r.Next(66), Gull = i >= 9 });
@@ -133,10 +127,11 @@ namespace GarageToGiant
 
         string TownPrompt()
         {
+            if (InShop) return RoomPrompt();
             var p = NearPlace(); if (p != null)
             {
                 if (p.Id == HomeDoor) return "E: go inside"; if (p.Id == "tower") return "E: ask about the free floor"; if (p.Id == "garage") return "Your old garage. It smells of pizza."; if (p.Id == "house") return "Somebody lives here"; if (p.Id == "bench") return "E: sit down for an hour";
-                return ShopOpen(p.Id) ? "E: " + p.Name + (p.Id == "hall" && Weekday == 3 && Hour >= 17 ? ": tech night!" : "") : p.Name + ": closed, opens at 8 am";
+                return ShopOpen(p.Id) ? "E: " + (Array.Exists(Rooms, r => r.Id == p.Id) ? "go into " : "") + (p.Id == "volt" ? "Volt" : p.Id == "bank" || p.Id == "hall" ? "the " + p.Name.ToLower() : p.Name) + (p.Id == "hall" && Weekday == 3 && Hour >= 17 ? ": tech night!" : "") : p.Name + ": closed, opens at 8 am";
             }
             var w = NearWalker(); if (w != null) return "E: talk to " + w.Name; if (NearStop() >= 0) return "E: take the bus"; if (NearMarket) return "E: Night market";
             if (Day == 0 && Found.Count == 0) return "Look for ideas around town. New ones every day.";
@@ -161,7 +156,8 @@ namespace GarageToGiant
                 case "bench": if (Hour > 22) { SayMe("It's late. Better go home."); return; } PassTime(1, false); Hour += 1; PayHour(); AddFocus(14); Face = 1; Sound("done"); SayMe("Ahh. +14 focus"); return;
             }
             if (!ShopOpen(p.Id)) { Sound("no"); return; }
-            Sound("select"); Store = true; Open(p.Id == "volt" ? "shop" : p.Id == "bank" ? "money" : p.Id);
+            if (Array.Exists(Rooms, r => r.Id == p.Id)) { EnterRoom(p.Id); return; }
+            Sound("select"); Store = true; Open(p.Id);
         }
 
         void TownMenu(Menu m)
@@ -171,13 +167,14 @@ namespace GarageToGiant
                 case "cafe":
                     m.Title = "Bean There cafe"; m.Text = "It smells of coffee and laptops.";
                     Add("Coffee", "$5", "Gives you 20 focus. One every 2 hours.", TotalHours - CafeAt >= 2 && Cash >= 5, () => { Cash -= 5; CafeAt = TotalHours; Eat(20); });
-                    Add("Lunch", LunchDay == Day ? "Again tomorrow" : "$14", "Gives you 40 focus. Once a day.", LunchDay != Day && Cash >= 14, () => { Cash -= 14; LunchDay = Day; Eat(40); });
+                    Add("Lunch", LunchDay == Day ? "Again tomorrow" : "$14", "Gives you 40 focus. Once a day.", LunchDay != Day && Cash >= 14, () => { Cash -= 14; LunchDay = Day; Eat(40); }); AddChat();
                     Add("Leave", "", "", true, Close); break;
                 case "truck":
                     m.Title = "Taco truck"; m.Text = "\"Three tacos? I'll make it four.\"";
                     Add("Tacos by the sea", LunchDay == Day ? "Again tomorrow" : "$11", "Gives you 40 focus. One lunch a day.", LunchDay != Day && Cash >= 11, () => { Cash -= 11; LunchDay = Day; Eat(40); });
                     Add("Leave", "", "", true, Close); break;
                 case "hall": HallMenu(m); break;
+                case "offer": OfferMenu(m); break;
                 case "fund": FundMenu(m); break;
                 case "bus": BusMenu(m); break;
                 case "market": MarketMenu(m); break;

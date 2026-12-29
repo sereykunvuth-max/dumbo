@@ -9,6 +9,7 @@ namespace GarageToGiant
 
     public class Look
     {
+        public string For; // the Id of the person in Town.People
         public int Skin, Hair, Shirt, Pants, Extra;      // Extra: colour of a cap, headband or beanie
         public Do Do; public bool Phones;
         public float Wide = 13, Tall = 15.5f, Jaw = 2.4f, Taper = 0.12f; // the shape of the head
@@ -33,16 +34,16 @@ namespace GarageToGiant
             new Look { Skin = Deep, Hair = 0x2A2333, Do = Do.Long, Shirt = 0xFF6F61, Pants = 0x2F3F73, Wide = 12, Tall = 16, Taper = 0.26f, Iris = 0x3A2418, Slant = 0.3f, Lashes = true, Brow = 1.2f, BrowTilt = 0.25f, Nose = 2, Mouth = 0, Lips = 0xA83A55, Mole = true, Back = 0xC9803F } };      // Bea
 
         public static readonly Look[] Town = {
-            new Look { Skin = Deep, Hair = 0x3A2430, Do = Do.Braids, Extra = 0xFFCB47, Shirt = 0x2FB5A0, Pants = 0x2F3F73, Wide = 13, Tall = 15, EyeTall = 5, Iris = 0x4A2A1A, Lashes = true, Brow = 1.4f, BrowLift = 1, Nose = 3, Mouth = 1, Hoops = true, Back = 0x3F8F6F },                          // Ama
-            new Look { Skin = Tan, Hair = 0x3A2A28, Do = Do.Headband, Extra = 0xF0605A, Shirt = 0xF1F2FF, Pants = 0x453E63, Wide = 13, Tall = 16, Jaw = 3.4f, Taper = 0.05f, Iris = 0x5A3A20, Brow = 2.6f, Nose = 4, Mouth = 1, Beard = Beard.Stubble, Back = 0x4F8DC5 },                              // Leo
-            new Look { Skin = Pale, Hair = 0x231F33, Do = Do.Bob, Shirt = 0xFFB938, Pants = 0x5A6188, Wide = 13.5f, Tall = 14, Jaw = 2, Iris = 0x2E2430, Slant = 0.25f, Brow = 1, Nose = 1, Mouth = 4, Glasses = 2, Back = 0x6F5FC0 },                                                                    // Mei
-            new Look { Skin = Pale, Hair = 0xA8442E, Do = Do.Undercut, Shirt = 0x453E63, Pants = 0x2F3F73, Wide = 12, Tall = 16.5f, Jaw = 2.8f, Taper = 0.22f, Iris = 0x6F8FA0, EyeTall = 3, Brow = 1.8f, OneBrow = 3, Nose = 4, Mouth = 3, Beard = Beard.Goatee, Back = 0x5F6A78 },                     // Tomas
-            new Look { Skin = Brown, Hair = 0x2E2230, Do = Do.Afro, Shirt = 0xFF6F61, Pants = 0x5A6188, Wide = 12.5f, Tall = 15, Taper = 0.2f, Iris = 0x6A4020, EyeTall = 4.5f, Slant = 0.15f, Lashes = true, Brow = 1.3f, Nose = 3, Mouth = 0, Lips = 0xD0405F, Hoops = true, Back = 0xE0A03F },       // Zuri
-            new Look { Skin = Light, Hair = 0xEBBE58, Do = Do.Cap, Extra = 0x3FA36B, Shirt = 0x3A7BFF, Pants = 0x453E63, Wide = 13.5f, Tall = 14.5f, Iris = 0x3F9FD0, EyeTall = 4.5f, Brow = 1.6f, BrowLift = 1, Nose = 1, Mouth = 5, Freckles = true, Back = 0x3F6FA0 },                               // Finn
-            new Look { Skin = Tan, Hair = 0x6B4A5A, Do = Do.Wavy, Shirt = 0x8F6BF0, Pants = 0x2F3F73, Wide = 14, Tall = 15, Jaw = 2.2f, Iris = 0x4A5A30, EyeTall = 3.5f, Brow = 1.4f, Nose = 2, Mouth = 0, Lips = 0xC0303F, Wrinkles = true, Studs = true, Back = 0xA05060 },                           // Rosa
-            new Look { Skin = Deep, Hair = 0x231F2B, Do = Do.Beanie, Extra = 0xE98B2F, Shirt = 0x5A6188, Pants = 0x453E63, Wide = 13.5f, Tall = 15.5f, Jaw = 3.2f, Taper = 0.05f, Iris = 0x3A2418, EyeTall = 3.5f, Brow = 2.2f, Nose = 3, Mouth = 0, Beard = Beard.Full, Glasses = 1, Back = 0x4F5FA0 }, // Kofi
-            new Look { Skin = Pale, Hair = 0xD9692F, Do = Do.Wavy, Shirt = 0x2FB5A0, Pants = 0x5A6188, Wide = 12.5f, Tall = 14.5f, Taper = 0.22f, Iris = 0x3FA36B, EyeTall = 5.5f, Lashes = true, Brow = 1.2f, BrowLift = 1, Nose = 1, Mouth = 1, Freckles = true, Clip = true, Back = 0x5FA8C0 },      // Nina
-            new Look { Skin = Light, Hair = 0xB9B5C4, Do = Do.Receding, Shirt = 0x7A5C48, Pants = 0x5A6188, Wide = 14, Tall = 15.5f, Jaw = 3, Taper = 0.02f, Iris = 0x5F7F9F, EyeTall = 3, Sleepy = true, Brow = 2.8f, Nose = 3, Mouth = 3, Beard = Beard.Moustache, Wrinkles = true, Back = 0x6F7F5F } }; // Hugo
+            new Look { For = "ama", Skin = Deep, Hair = 0x3A2430, Do = Do.Braids, Extra = 0xFFCB47, Shirt = 0x2FB5A0, Pants = 0x2F3F73, Wide = 13, Tall = 15, EyeTall = 5, Iris = 0x4A2A1A, Lashes = true, Brow = 1.4f, BrowLift = 1, Nose = 3, Mouth = 1, Hoops = true, Back = 0x3F8F6F },                          // Ama
+            new Look { For = "leo", Skin = Tan, Hair = 0x3A2A28, Do = Do.Headband, Extra = 0xF0605A, Shirt = 0xF1F2FF, Pants = 0x453E63, Wide = 13, Tall = 16, Jaw = 3.4f, Taper = 0.05f, Iris = 0x5A3A20, Brow = 2.6f, Nose = 4, Mouth = 1, Beard = Beard.Stubble, Back = 0x4F8DC5 },                              // Leo
+            new Look { For = "mei", Skin = Pale, Hair = 0x231F33, Do = Do.Bob, Shirt = 0xFFB938, Pants = 0x5A6188, Wide = 13.5f, Tall = 14, Jaw = 2, Iris = 0x2E2430, Slant = 0.25f, Brow = 1, Nose = 1, Mouth = 4, Glasses = 2, Back = 0x6F5FC0 },                                                                    // Mei
+            new Look { For = "tomas", Skin = Pale, Hair = 0xA8442E, Do = Do.Undercut, Shirt = 0x453E63, Pants = 0x2F3F73, Wide = 12, Tall = 16.5f, Jaw = 2.8f, Taper = 0.22f, Iris = 0x6F8FA0, EyeTall = 3, Brow = 1.8f, OneBrow = 3, Nose = 4, Mouth = 3, Beard = Beard.Goatee, Back = 0x5F6A78 },                     // Tomas
+            new Look { For = "zuri", Skin = Brown, Hair = 0x2E2230, Do = Do.Afro, Shirt = 0xFF6F61, Pants = 0x5A6188, Wide = 12.5f, Tall = 15, Taper = 0.2f, Iris = 0x6A4020, EyeTall = 4.5f, Slant = 0.15f, Lashes = true, Brow = 1.3f, Nose = 3, Mouth = 0, Lips = 0xD0405F, Hoops = true, Back = 0xE0A03F },       // Zuri
+            new Look { For = "finn", Skin = Light, Hair = 0xEBBE58, Do = Do.Cap, Extra = 0x3FA36B, Shirt = 0x3A7BFF, Pants = 0x453E63, Wide = 13.5f, Tall = 14.5f, Iris = 0x3F9FD0, EyeTall = 4.5f, Brow = 1.6f, BrowLift = 1, Nose = 1, Mouth = 5, Freckles = true, Back = 0x3F6FA0 },                               // Finn
+            new Look { For = "rosa", Skin = Tan, Hair = 0x6B4A5A, Do = Do.Wavy, Shirt = 0x8F6BF0, Pants = 0x2F3F73, Wide = 14, Tall = 15, Jaw = 2.2f, Iris = 0x4A5A30, EyeTall = 3.5f, Brow = 1.4f, Nose = 2, Mouth = 0, Lips = 0xC0303F, Wrinkles = true, Studs = true, Back = 0xA05060 },                           // Rosa
+            new Look { For = "kofi", Skin = Deep, Hair = 0x231F2B, Do = Do.Beanie, Extra = 0xE98B2F, Shirt = 0x5A6188, Pants = 0x453E63, Wide = 13.5f, Tall = 15.5f, Jaw = 3.2f, Taper = 0.05f, Iris = 0x3A2418, EyeTall = 3.5f, Brow = 2.2f, Nose = 3, Mouth = 0, Beard = Beard.Full, Glasses = 1, Back = 0x4F5FA0 }, // Kofi
+            new Look { For = "nina", Skin = Pale, Hair = 0xD9692F, Do = Do.Wavy, Shirt = 0x2FB5A0, Pants = 0x5A6188, Wide = 12.5f, Tall = 14.5f, Taper = 0.22f, Iris = 0x3FA36B, EyeTall = 5.5f, Lashes = true, Brow = 1.2f, BrowLift = 1, Nose = 1, Mouth = 1, Freckles = true, Clip = true, Back = 0x5FA8C0 },      // Nina
+            new Look { For = "hugo", Skin = Light, Hair = 0xB9B5C4, Do = Do.Receding, Shirt = 0x7A5C48, Pants = 0x5A6188, Wide = 14, Tall = 15.5f, Jaw = 3, Taper = 0.02f, Iris = 0x5F7F9F, EyeTall = 3, Sleepy = true, Brow = 2.8f, Nose = 3, Mouth = 3, Beard = Beard.Moustache, Wrinkles = true, Back = 0x6F7F5F } }; // Hugo
 
         // ----------------------------------------------------- big portraits
 
@@ -254,13 +255,13 @@ namespace GarageToGiant
             var l = Pix.Wrap(text, w - 84); int left = n; for (int i = 0; i < l.Count; i++) { if (left <= 0) break; p.Text(l[i].Substring(0, Math.Min(left, l[i].Length)), bx + 72, by + 25 + i * Pix.LineHeight, TextLight); left -= l[i].Length + 1; }
             p.OX = sx; p.OY = sy;
         }
-        public bool Talking { get { return TalkTime > 0 && (Out ? talkWalker != null && Dist(PX, PY, talkWalker.X, talkWalker.Y) <= 90 : TalkTo != null && TalkTo.Here && Dist(PX, PY, TalkTo.X, TalkTo.Y) <= 90); } }
+        public bool Talking { get { return TalkTime > 0 && (InShop && talkWalker == null ? Dist(PX, PY, KeeperX, Inside.KeeperY) <= 90 : Out ? talkWalker != null && Dist(PX, PY, talkWalker.X, talkWalker.Y) <= 90 : TalkTo != null && TalkTo.Here && Dist(PX, PY, TalkTo.X, TalkTo.Y) <= 90); } }
 
         // A big picture of whoever you point at on the job board.
         void DrawApplicant(Pix p, int x, int y)
         {
-            bool town = Menu.Id == "contacts"; int at = Menu.Selected; if (town && at >= 10) return; var label = Menu.Options[at].Label; int who = town ? at : Array.FindIndex(Data.People, q => label.Contains(q.Name)); if (who < 0) return;
-            if (bigFace == null) bigFace = new Pix(Faces.Size, Faces.Size); Faces.Portrait(bigFace, 0, 0, town ? Faces.Town[who] : Faces.Team[who], Clock, false); bool known = !town || Friends[who] > 0;
+            bool town = Menu.Id == "contacts"; int at = Menu.Selected; if (town && at >= Friends.Length) return; var label = Menu.Options[at].Label; int who = town ? at : Array.FindIndex(Data.People, q => label.Contains(q.Name)); if (who < 0) return;
+            if (bigFace == null) bigFace = new Pix(Faces.Size, Faces.Size); Faces.Portrait(bigFace, 0, 0, town ? Town.People[who].Look : Faces.Team[who], Clock, false); bool known = !town || Friends[who] > 0;
             p.RectA(x + 3, y + 4, 114, 134, Navy, 0.4f); p.Soft(x, y, 114, 134, White, Slate); for (int j = 0; j < Faces.Size; j++) for (int i = 0; i < Faces.Size; i++) { int c = bigFace.P[j * Faces.Size + i]; if (!known) c = Pix.Mix(c, Navy, 0.93f); p.Rect(x + 1 + i * 2, y + 2 + j * 2, 2, 2, c); }
             if (!known) { p.TextC("?", x + 57, y + 119, SlateSoft); return; } p.Text(town ? Town.People[who].Name : Data.People[who].Name, x + 6, y + 119, Slate); if (town) Signal(p, x + 92, y + 118, Friends[who]); else p.TextR(Data.People[who].Job, x + 108, y + 119, SlateSoft);
         }

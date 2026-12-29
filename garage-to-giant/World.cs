@@ -15,34 +15,20 @@ namespace GarageToGiant
 
         void SetPlace(int place)
         {
-            Out = false; Place = place; MapW = place == 0 ? 576 : 704;
-            Floor = place == 0 ? new Rectangle(130, 104, 316, 126) : new Rectangle(42, 116, 620, 132);
+            Out = false; Inside = null; Place = place; Placing = false; MapW = Home.MapW; Floor = Home.Floor;
             var bed = Spot("bed"); PX = bed.X; PY = bed.Y; Face = 1;
             foreach (var s in Team) { s.Here = s.AtDesk = false; s.Path.Clear(); }
             Bugs.Clear(); Place = place; UpdateSolids(); SnapCamera();
         }
 
         // Desk -1 is yours.
-        public PointF DeskOf(int i) { return Place == 0 ? new PointF(152 + 70 * (i + 1), 98) : new PointF(72 + 76 * (i + 1), 110); }
+        public PointF DeskOf(int i) { return new PointF(Home.FirstDesk.X + Home.DeskStep * (i + 1), Home.FirstDesk.Y); }
         public PointF SeatOf(Staff s) { var d = DeskOf(Team.IndexOf(s)); return new PointF(d.X + 24, d.Y + 38); }
 
+        // Where something stands: where you put it, or its usual place in this home
         public PointF Spot(string name)
         {
-            bool g = Place == 0;
-            switch (name)
-            {
-                case "bed": return g ? new PointF(170, 211) : new PointF(104, 224);
-                case "couch": return g ? new PointF(144, 178) : new PointF(78, 190);      // top left corner
-                case "coffee": return g ? new PointF(370, 118) : new PointF(476, 130);
-                case "server": return g ? new PointF(400, 118) : new PointF(508, 130);
-                case "plant": return g ? new PointF(432, 122) : new PointF(644, 138);
-                case "zapper": return g ? new PointF(414, 190) : new PointF(470, 200);
-                case "door": return g ? new PointF(296, 272) : new PointF(360, 278);
-                case "table": return new PointF(186, 192);
-                case "arcade": return new PointF(560, 132);
-                case "cooler": return new PointF(596, 130);
-            }
-            return new PointF(0, 0);
+            var put = Room.Find(q => q.Id == name); if (put != null) return new PointF(put.X, put.Y); PointF at; return Home.Spots.TryGetValue(name, out at) ? at : new PointF(0, 0);
         }
 
         // Call this whenever something new appears in the room.
@@ -52,14 +38,11 @@ namespace GarageToGiant
             Action<float, float, float, float> add = (x, y, w, h) => solids.Add(new Rectangle((int)x, (int)y, (int)w, (int)h));
             Action<string, float, float> stand = (name, w, h) => { var p = Spot(name); add(p.X - w / 2, p.Y - h, w, h + 1); };
             int desks = 1 + Own("desk");
-            for (int i = 0; i < Math.Min(desks, 1 + Data.DeskSpace[Place]); i++) { var d = DeskOf(i - 1); add(d.X, d.Y, 48, 22); }
+            for (int i = 0; i < Math.Min(desks, 1 + Home.Desks); i++) { var d = DeskOf(i - 1); add(d.X, d.Y, 48, 22); }
             var c = Spot("couch"); add(c.X, c.Y + 8, 52, 16);
-            if (Own("coffee") > 0) stand("coffee", 22, 14);
-            if (Own("server") > 0) stand("server", 20, 12);
-            if (Own("plant") > 0) stand("plant", 14, 8);
-            if (Own("zapper") > 0) stand("zapper", 10, 6);
-            if (Place == 0) { add(424, 200, 22, 28); add(130, 104, 14, 26); }
-            else { stand("arcade", 22, 16); stand("cooler", 14, 10); var t = Spot("table"); add(t.X, t.Y + 4, 84, 20); }
+            foreach (var g in Things.All) if (g.Gear && HasGear(g.Id) && !(Placing && Holding == g.Id)) stand(g.Id, g.W, g.H);
+            foreach (var q in Room) if (!q.Info.Gear && !q.Info.Flat) add(q.X - q.Info.W / 2, q.Y - q.Info.H, q.Info.W, q.Info.H + 1);
+            solids.AddRange(Home.Walls); if (Home.Has("table")) { var t = Spot("table"); add(t.X, t.Y + 4, 84, 20); }
         }
 
         // r: how wide the walker is. Bugs (4) always stay indoors.
@@ -68,10 +51,9 @@ namespace GarageToGiant
             bool inside = x > Floor.Left + r && x < Floor.Right - r && y > Floor.Top + 6 && y < Floor.Bottom - 2, ok = inside;
             if (!inside && r != 4)
             {
-                bool g = Place == 0;
-                float l = g ? 258 : 342, rr = g ? 334 : 378;
-                if (x > l + r && x < rr - r && y >= Floor.Bottom - 4 && y < 262) ok = true;                       // the way out
-                if (y > (g ? 250 : 264) && y < 284 && x > 12 && x < MapW - 12) ok = !g || !(x < 100 && x > 64 && y < 262); // outside
+                float l = Home.DoorLeft, rr = Home.DoorRight; var no = Home.StreetBlock;
+                if (x > l + r && x < rr - r && y >= Floor.Bottom - 4 && y < 266) ok = true;                       // the way out, no gap before the street
+                if (y > Home.StreetTop && y < 284 && x > 12 && x < MapW - 12) ok = !(x < no.Right && x > no.Left && y < no.Bottom); // outside
             }
             if (!ok) return false;
             foreach (var s in solids) if (x > s.Left - r && x < s.Right + r && y > s.Top - 1 && y < s.Bottom + 3) return false;
@@ -80,7 +62,7 @@ namespace GarageToGiant
 
         List<PointF> PathTo(Staff s, PointF to)
         {
-            var door = Spot("door"); float hall = Place == 0 ? 163 : 172, inside = Place == 0 ? 214 : 236;
+            var door = Spot("door"); float hall = Home.Hall, inside = Home.Inside;
             var path = new List<PointF>();
             if (to == door) { path.Add(new PointF(s.X, hall)); path.Add(new PointF(door.X, hall)); path.Add(new PointF(door.X, inside)); path.Add(door); }
             else { path.Add(new PointF(door.X, inside)); path.Add(new PointF(door.X, hall)); path.Add(new PointF(to.X, hall)); path.Add(to); }
@@ -101,13 +83,13 @@ namespace GarageToGiant
             if (NearStaff() != null) return "staff";
             var b = Spot("bed"); if (Dist(PX, PY, b.X, b.Y) < 26) return "bed";
             var c = Spot("coffee"); if (Own("coffee") > 0 && Math.Abs(PX - c.X) < 18 && PY > c.Y && PY < c.Y + 24) return "coffee";
-            var a = Spot("arcade"); if (Place == 1 && Math.Abs(PX - a.X) < 18 && PY > a.Y && PY < a.Y + 24) return "arcade";
+            var a = Spot("arcade"); if (Home.Has("arcade") && Math.Abs(PX - a.X) < 18 && PY > a.Y && PY < a.Y + 24) return "arcade";
             return null;
         }
 
         public string Prompt()
         {
-            if (Out) return TownPrompt();
+            if (Placing) return PlacingPrompt; if (Out) return TownPrompt();
             bool first = Day == 0 && Project == null && Launches == 0; string near = Nearby();
             switch (first && near == "bed" ? null : near)
             {

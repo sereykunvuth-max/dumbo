@@ -6,16 +6,13 @@ namespace GarageToGiant
 {
     public partial class Game
     {
-        // ---- Saved ----
-        public float RivalUsers; public int RivalDay = -1, RivalSeen; public bool Overtaken;
-
-        public const string Rival = "Blip", RivalBoss = "Dex"; bool askRival; int rivalKind, rivalPay; App rivalApp; Staff rivalWho; string rivalText = "";
+        public const string Rival = "Blip", RivalBoss = "Dex"; int rivalKind, rivalPay; App rivalApp; Staff rivalWho; string rivalText = "";
         public static readonly Look RivalLook = new Look { Skin = 0xF2C197, Hair = 0xE8E4F2, Do = Do.Undercut, Shirt = 0x1E2038, Pants = 0x1E2038, Wide = 12, Tall = 16.5f, Jaw = 3.2f, Taper = 0.18f, Iris = 0x8A62D8, EyeTall = 3.2f, Slant = 0.3f, Brow = 1.8f, BrowTilt = 0.35f, Nose = 4, Mouth = 2, Studs = true, Back = 0x8A2F5A };
         void ForgetRival() { RivalUsers = 0; RivalDay = -1; RivalSeen = 0; Overtaken = askRival = false; rivalApp = null; rivalWho = null; }
 
         void RivalMorning()
         {
-            if (Place == 0) return;
+            if (!Home.Rival) return;
             if (RivalUsers <= 0) { RivalUsers = Math.Max(150000, TotalUsers * 1.6f); Soon("Meet your rival: " + Rival, RivalBoss + " just opened an office across the street. " + Big(RivalUsers) + " people use " + Rival + "."); return; }
             RivalUsers = Math.Min(40000000, RivalUsers * 1.02f + 1500);
             if (!Overtaken && TotalUsers > RivalUsers) { Overtaken = true; Fame = Math.Min(3, Fame + 0.15f); Soon("You are bigger than " + Rival + "!", RivalBoss + " sent a cake. It says: \"Enjoy it while it lasts.\""); }
@@ -40,7 +37,7 @@ namespace GarageToGiant
                 case 0:
                     m.Text = "\"We made our own " + app + ". Ours is blue. You're welcome.\"";
                     Decide("Make yours better", "-30 focus", "A hard morning, but your app gets half a star better.", Focus >= 30, () => { Focus -= 30; rivalApp.Stars = Math.Min(5, rivalApp.Stars + 0.5f); rivalApp.Users *= 1.05f; rivalApp.Best = Math.Max(rivalApp.Best, rivalApp.Users); return app + " is clearly the better one now. People noticed."; });
-                    bool ama = FriendLevel(0) >= 2; Decide("Tell the newspaper", ama ? "Ama will help" : "A gamble", ama ? "Ama is your friend, so this will be on page one." : "Half the time nobody cares. Friends at the paper would help.", true, () => { if (!ama && Rng.Next(2) == 0) return "The paper printed it on page nine. Next to the weather."; RivalUsers *= 0.9f; Fame = Math.Min(3, Fame + 0.06f); return "\"COPYCAT!\" says page one. " + Rival + " loses users, and your name is everywhere."; });
+                    bool ama = FriendLevel(Town.Find("ama")) >= 2; Decide("Tell the newspaper", ama ? "Ama will help" : "A gamble", ama ? "Ama is your friend, so this will be on page one." : "Half the time nobody cares. Friends at the paper would help.", true, () => { if (!ama && Rng.Next(2) == 0) return "The paper printed it on page nine. Next to the weather."; RivalUsers *= 0.9f; Fame = Math.Min(3, Fame + 0.06f); return "\"COPYCAT!\" says page one. " + Rival + " loses users, and your name is everywhere."; });
                     Decide("Ignore it", "", "Free and easy. Some of your users will try theirs.", true, () => { rivalApp.Users *= 0.92f; return "Some people left " + app + " for the blue one."; }); break;
                 case 1:
                     string who = rivalWho.Info.Name; int raise = rivalWho.Info.Pay; m.Text = "\"" + who + " would look great in our office. We have a slide.\"";

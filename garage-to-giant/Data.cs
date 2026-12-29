@@ -31,7 +31,7 @@ namespace GarageToGiant
 
     public class Person
     {
-        public string Name, Job, Info;
+        public string Name, Job, Info; public string Id { get { return Name.ToLower(); } }
         public int Pay;                 // a week; the first week is paid when hired
         public float Code, Design;      // work done in an hour
         public float BugsPerHour;
@@ -154,14 +154,12 @@ namespace GarageToGiant
         public static readonly float[] ComputerPower = { 1, 1.3f, 1.75f, 2.4f };
         public static readonly string[] ComputerNames = { "Old laptop", "Home computer", "Fast computer", "Dream setup" };
 
-        public const int ScooterCost = 900, StartCash = 2500, OfficeCost = 50000;
+        public const int ScooterCost = 900, StartCash = 2500;
         public static readonly int[] Goals = { 200000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000 }; // users
         public const int BigGoal = 2;                                  // the one that puts you on the front page
         public const int MaxAds = 30;
         public const float AdPower = 0.15f;                            // extra users from each ad campaign, for good; they multiply
         public static int AdCost(int had) { return (int)(15000 * System.Math.Pow(1.38, had) / 100) * 100; }
-        public static readonly int[] Rent = { 600, 4500 };
-        public static readonly int[] Investor = { 7500, 50000 };       // what each one gives you
         public const float StoreFee = 0.15f, BigStoreFee = 0.3f, BigStoreFrom = 1000000; // the app store keeps more once you have earned this much
         public const int MinUsers = 200;                               // an app with fewer closes
 
@@ -172,7 +170,6 @@ namespace GarageToGiant
             new AiTier { Name = "Sage", Tag = "Best", Info = "Careful and safe. Checks its own work, tells you when it is unsure, and never does harm.", Pay = 1600, Hours = 1.5f, Work = 50, Wrong = 0.05f, Danger = 0, Color = 0x7BE08A }
         };
         public const int MaxAgents = 3, AgentQueue = 3;
-        public static readonly int[] DeskSpace = { 2, 4 };
 
         public const float DayStart = 8, DayEnd = 24;
         public const float WalkSpeed = 88, StaffSpeed = 52, BugSpeed = 34;

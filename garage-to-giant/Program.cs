@@ -81,7 +81,7 @@ namespace GarageToGiant
                 {
                     X = Held(Keys.D, Keys.Right) - Held(Keys.A, Keys.Left), Y = Held(Keys.S, Keys.Down) - Held(Keys.W, Keys.Up),
                     Hit = pressed.Contains(Keys.Space), Use = Pressed(Keys.E, Keys.Enter), Enter = pressed.Contains(Keys.Enter), Back = pressed.Contains(Keys.Escape),
-                    Up = Pressed(Keys.W, Keys.Up), Down = Pressed(Keys.S, Keys.Down), Left = Pressed(Keys.A, Keys.Left), Right = Pressed(Keys.D, Keys.Right), Mute = pressed.Contains(Keys.N), Map = pressed.Contains(Keys.M), Phone = Pressed(Keys.Q, Keys.Tab),
+                    Up = Pressed(Keys.W, Keys.Up), Down = Pressed(Keys.S, Keys.Down), Left = Pressed(Keys.A, Keys.Left), Right = Pressed(Keys.D, Keys.Right), Mute = pressed.Contains(Keys.N), Map = pressed.Contains(Keys.M), Test = pressed.Contains(Keys.F1), Phone = Pressed(Keys.Q, Keys.Tab),
                     Click = clicked, MouseMoved = mouseMoved, Typed = typed.ToString(),
                     MouseX = (mouse.X - view.X) * (float)Game.ViewW / view.Width, MouseY = (mouse.Y - view.Y) * (float)Game.ViewH / view.Height
                 };
@@ -130,11 +130,12 @@ namespace GarageToGiant
         }
 
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             SetProcessDPIAware(); Application.EnableVisualStyles();
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GarageToGiant");
-            using (var window = new GameWindow(Path.Combine(folder, "save.txt"), true)) { Application.Idle += window.Loop; Application.Run(window); }
+            bool test = Array.IndexOf(args, "test") >= 0; // the test menu, with a save of its own
+            using (var window = new GameWindow(Path.Combine(folder, test ? "test-save.txt" : "save.txt"), true)) { window.Game.Testing = test; if (test) window.Text += " (test mode, F1)"; Application.Idle += window.Loop; Application.Run(window); }
         }
     }
 }

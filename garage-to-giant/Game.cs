@@ -9,7 +9,7 @@ namespace GarageToGiant
     public class Controls
     {
         public float X, Y;                                          // held direction, -1..1
-        public bool Hit, Use, Enter, Back, Up, Down, Left, Right, Mute, Phone, Map;    // pressed this frame
+        public bool Hit, Use, Enter, Back, Up, Down, Left, Right, Mute, Phone, Map, Test;    // pressed this frame
         public bool Click, MouseMoved;
         public float MouseX = -1, MouseY = -1;
         public string Typed = "";                                   // letters typed this frame; \b is backspace
@@ -52,22 +52,7 @@ namespace GarageToGiant
 
     public partial class Game
     {
-        // ---- Saved ----
-        public string Company = "";
-        public int Cash, Day, Level, Launches, Investors, Unpaid, Hot, Place, Goal, Ads, PostDay, DayIncome;
-        public float Earned, CloudBill;
-        public DateTime Start;                  // the Monday of week 1
-        public string News = "";
-        public List<int> Past = new List<int>(); // income of the last days
-        public List<Agent> Agents = new List<Agent>();
-        public List<Change> Changes = new List<Change>();
-        public float Hour, Focus, Xp, Fame, CoffeeAt, Owed;
-        public int[] Owns = new int[Data.Shop.Length];
-        public App Project;
-        public List<App> Live = new List<App>();
-        public List<Staff> Team = new List<Staff>();
-        public List<Bug> Bugs = new List<Bug>();
-        public int LastKind = -1, WeekIncome, Squashed;
+        // What is saved is in State.cs
         public bool Won { get { return Goal > Data.BigGoal; } }
 
         // ---- Not saved ----
@@ -96,8 +81,9 @@ namespace GarageToGiant
 
         void Reset()
         {
+            string name = Company; Me = new PlayerState(); Firm = new CompanyState { Name = name }; World = new WorldState(); strange.Clear();
             Cash = Data.StartCash; Day = 0; Level = 1; Launches = Investors = Unpaid = Place = Goal = Ads = DayIncome = WeekIncome = Squashed = 0; PostDay = -1; Earned = CloudBill = 0; Agents.Clear(); News = ""; Past.Clear(); Changes.Clear(); Draft = null; Log.Clear();
-            Ideas = 0; IdeaDay = LunchDay = HallDay = NextHot = -1; Scooter = Out = false; CafeAt = -99; Found.Clear();
+            Ideas = 0; IdeaDay = LunchDay = HallDay = NextHot = -1; Scooter = Out = false; Inside = null; CafeAt = -99; Found.Clear();
             Start = DateTime.Today.AddDays(-(((int)DateTime.Today.DayOfWeek + 6) % 7));
             Hour = 9; Focus = 100; ForgetPeople(); ForgetDaily(); ForgetGrowth(); ForgetRival(); Burnt = Resting = false; Pending = PaidOut = lastCard = 0; Xp = 0; Fame = 1; CoffeeAt = -99; Owed = 0; LastKind = -1; Hot = 0;
             Owns = new int[Data.Shop.Length]; Project = null; Live.Clear(); Team.Clear(); Bugs.Clear(); Sparks.Clear(); Pops.Clear();
@@ -117,7 +103,7 @@ namespace GarageToGiant
         public int WeeklyPay { get { int p = 0; foreach (var s in Team) p += s.Info.Pay; return p; } }
         public int AgentPay { get { int p = 0; foreach (var a in Agents) p += a.Info.Pay; return p; } }
         public int CloudAndAgents { get { return (int)CloudBill + AgentPay; } }
-        public int WeeklyBills { get { return Data.Rent[Place] + WeeklyPay + CloudAndAgents; } }
+        public int WeeklyBills { get { return Home.Rent + WeeklyPay + CloudAndAgents; } }
         public DateTime Date { get { return Start.AddDays(Day / 5 * 7 + Weekday); } }
         public string DateText { get { return Date.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture); } }
         public float StoreFee { get { return Earned < Data.BigStoreFrom ? Data.StoreFee : Data.BigStoreFee; } }
@@ -127,7 +113,7 @@ namespace GarageToGiant
         public float BugDrag { get { return Math.Max(0.4f, 1 - Data.BugDrag * Bugs.Count); } }
 
         // Focus runs out while you code and comes back when you take a break. In the evening only sleep fills it up.
-        public bool Burnt, Resting; public int Pending, PaidOut; int lastCard;
+        public bool Burnt, Resting; public int PaidOut; int lastCard;
         public bool InZone { get { return Screen == Screen.Coding && Combo >= Data.ZoneAt && !Burnt; } }
         public float FocusCap { get { int late = Has(Growth.Owl) ? 22 : 19; return Hour < late ? 100 : 100 - (Hour - late) * 12; } }
         void Rest(float amount) { if (Focus < FocusCap) Focus = Math.Min(FocusCap, Focus + amount); if (Burnt && Focus >= Data.Rested) { Burnt = false; SayMe("My head is clear again"); Sound("done"); } }
@@ -139,7 +125,7 @@ namespace GarageToGiant
         }
 
         // What reaches your bank: after the app store, your investors and the bugs.
-        public float IncomeOf(App a) { return a.Users * a.PayPerUser * (1 - StoreFee) * Share * BugDrag; }
+        public float IncomeOf(App a) { return a.Users * a.PayPerUser * (1 - StoreFee) * Share * BugDrag * EarnBonus; }
         public float DailyCloud { get { float d = 0; foreach (var a in Live) d += a.Users * a.Info.Cloud; return d * (Own("server") > 0 ? 0.67f : 1); } }
 
         // Kinds open up as you launch more.
@@ -165,9 +151,10 @@ namespace GarageToGiant
             if (Screen == Screen.Launch) { UpdateLaunch(dt, c); return; }
             if (Screen == Screen.Bills) { if (c.Use || c.Hit || c.Click) { Sound("select"); NextDay(); } return; }
             if (Screen == Screen.Night) { NightTime += dt; if (c.Use || c.Hit || c.Click) { if (NightTime < 2.4f) NightTime = 2.4f; else { Sound("select"); NextDay(); } } return; }
+            if (Testing && c.Test && Screen == Screen.Play && !Placing) { PhoneOpen = MapOpen = false; Open("test"); return; }
             if (Menu != null) { UpdateMenu(c); return; }
             if (PhoneOpen) { UpdatePhone(c); return; } if (MapOpen) { UpdateMap(c); return; }
-            if (Screen == Screen.Title) return;
+            if (Screen == Screen.Title) return; if (Placing) { UpdatePlacing(dt, c); return; }
 
             Tick(Out ? dt * 0.55f : dt); // time is kinder outdoors
             if (Screen != Screen.Play && Screen != Screen.Coding) return;
@@ -175,8 +162,9 @@ namespace GarageToGiant
             else
             {
                 if (c.Back) { Open("pause"); return; } if (c.Phone || OnChip(c)) { OpenPhone(PhoneTab); return; } if (c.Map || OnMapChip(c)) { OpenMap(); return; } ShowSoon();
-                MovePlayer(dt, c); Resting = true; Rest(dt * (Out ? Data.RestOutside * (Built(Growth.Wifi) ? 1.6f : 1) : Data.RestInside) * (Has(Growth.Breath) ? 1.5f : 1)); CheckMarks(dt); if (Menu != null) return; CheckRival(); if (Menu != null) return;
-                if (Out) { UpdateTown(dt); if (c.Use || c.Hit) UseTown(); }
+                MovePlayer(dt, c); Resting = true; Rest(dt * (Out && !InShop ? Data.RestOutside * (Built(Growth.Wifi) ? 1.6f : 1) : Data.RestInside) * (Has(Growth.Breath) ? 1.5f : 1) * RestBonus); CheckMarks(dt); if (Menu != null) return; CheckRival(); if (Menu != null) return;
+                if (InShop) UpdateRoom(dt, c);
+                else if (Out) { UpdateTown(dt); if (c.Use || c.Hit) UseTown(); }
                 else if (PY > Floor.Bottom + 14) GoOut();
                 else if (c.Use || c.Hit) UseNearby();
             }
@@ -376,7 +364,7 @@ namespace GarageToGiant
             Focus = fellAsleep ? 70 : 100; Burnt = false; PaidOut = Pending; Cash += Pending; Pending = 0;
             if (Weekday == 4)
             {
-                Tomorrow = Teasers(); BillBefore = Cash; BillRent = Data.Rent[Place]; BillPay = WeeklyPay; BillCloud = CloudAndAgents; CloudBill = 0; BillIncome = WeekIncome;
+                Tomorrow = Teasers(); BillBefore = Cash; BillRent = Home.Rent; BillPay = WeeklyPay; BillCloud = CloudAndAgents; CloudBill = 0; BillIncome = WeekIncome;
                 Cash -= BillRent + BillPay + BillCloud; WeekIncome = 0; BillText = "";
                 if (Cash < 0)
                 {
@@ -418,7 +406,7 @@ namespace GarageToGiant
             else if (Weekday == 4) text = "Bills are due tonight: " + Money(WeeklyBills) + " or a bit more.";
             else if (Weekday == 2) text = Surprise();
             if (Agents.Count > 0 && Project != null) { int had = Changes.Count; RunAgents(8, false); if (text == "" && Changes.Count > had) text = "Your AI agents worked all night. Check their code!"; }
-            var bed = Spot("bed"); PX = bed.X; PY = bed.Y; Face = 1; Screen = Screen.Play; Out = false; SnapCamera();
+            var bed = Spot("bed"); PX = bed.X; PY = bed.Y; Face = 1; Screen = Screen.Play; Out = false; Inside = null; SnapCamera();
             ShowBanner(LongDays[Weekday] + ", " + Date.ToString("MMMM d", System.Globalization.CultureInfo.InvariantCulture), text);
             NewTasks(); NewAsk(); RivalMorning(); CheckGoals(); Save();
         }
@@ -437,8 +425,8 @@ namespace GarageToGiant
                 p = Project.Done; return p < 1 ? "Finish coding " + Project.Name : "Launch " + Project.Name + " at your computer";
             }
             if (Own("coffee") + Own("computer") == 0) { p = Cash / (float)Data.Shop[1].Cost[0]; return "Buy something useful at your computer"; }
-            if (Team.Count == 0 && Place == 0) { if (Own("desk") == 0) { p = Cash / (float)Data.Shop[2].Cost[0]; return "Buy an extra desk"; } p = Cash / 1200f; return "Hire your first teammate"; }
-            if (Place == 0) { p = Cash / (float)Data.OfficeCost; return "Save $" + Data.OfficeCost.ToString("N0") + " to move to an office"; }
+            if (Team.Count == 0 && !Home.Big) { if (Own("desk") == 0) { p = Cash / (float)Data.Shop[2].Cost[0]; return "Buy an extra desk"; } p = Cash / 1200f; return "Hire your first teammate"; }
+            if (!Home.Big) { p = Cash / (float)NextHome.Price; return "Save $" + NextHome.Price.ToString("N0") + " to move to an " + NextHome.Name; }
             if (Team.Count < 4) { p = Team.Count / 4f; return "Hire all four people"; }
             if (Goal < Data.Goals.Length) { p = TotalUsers / Data.Goals[Goal]; return "Reach " + Data.Goals[Goal].ToString("N0") + " users"; }
             for (int i = 0; i < Growth.Projects.Length; i++) if (!Built(i)) { p = Fund[i] / (float)Growth.Projects[i].Cost; return "Build for the town: " + Growth.Projects[i].Name; }
@@ -448,7 +436,7 @@ namespace GarageToGiant
         void CheckGoals()
         {
             int before = Goal;
-            while (Place > 0 && Goal < Data.Goals.Length && TotalUsers >= Data.Goals[Goal]) Goal++;
+            while (Home.Big && Goal < Data.Goals.Length && TotalUsers >= Data.Goals[Goal]) Goal++;
             if (Goal == before) return;
             string users = Data.Goals[Goal - 1].ToString("N0"); Sound("big"); Confetti();
             if (before <= Data.BigGoal && Won) ShowBanner(Company + " is on the front page!", users + " people use your apps. The whole city knows your name.");
@@ -551,12 +539,14 @@ namespace GarageToGiant
             return false;
         }
 
+        public bool CanStand(float x, float y) { return InShop ? RoomFree(x, y, 6) : Out ? TownFree(x, y, 6) : Walkable(x, y, 6); }
+
         void MovePlayer(float dt, Controls c)
         {
             float len = Dist(c.X, c.Y, 0, 0);
             if (len < 0.01f) { Walk = 0; return; }
-            float speed = !Out ? Data.WalkSpeed : Scooter ? 190 : 104, fast = Has(Growth.Fast) ? 1.3f : 1, dx = c.X / len * speed * fast * dt, dy = c.Y / len * speed * fast * dt;
-            Func<float, float, bool> free = (x, y) => Out ? TownFree(x, y, 6) : Walkable(x, y, 6);
+            float speed = !Out || InShop ? Data.WalkSpeed : Scooter ? 190 : 104, fast = Has(Growth.Fast) ? 1.3f : 1, dx = c.X / len * speed * fast * dt, dy = c.Y / len * speed * fast * dt;
+            Func<float, float, bool> free = CanStand;
             Walk += dt; Face = Math.Abs(c.X) > 0.1f ? (c.X < 0 ? 2 : 3) : (c.Y < 0 ? 0 : 1);
             bool stopX = !free(PX + dx, PY), stopY; if (!stopX) PX += dx;
             stopY = !free(PX, PY + dy); if (!stopY) PY += dy;
@@ -571,6 +561,8 @@ namespace GarageToGiant
         public const int ViewW = 480, ViewH = 270;
         void CameraTarget(out float x, out float y)
         {
+            if (Placing) { x = Clamp(HandX - ViewW / 2, 0, MapW - ViewW); y = Clamp(HandY - 30 - ViewH / 2, 0, MapH - ViewH); return; }
+            if (InShop) { x = y = 0; return; } // a room fits on the screen
             if (Out) { x = Clamp(PX - ViewW / 2, 0, TownW - ViewW); y = Clamp(PY - 40 - ViewH / 2, 0, TownH - ViewH); return; }
             x = Clamp(PX - ViewW / 2, 0, MapW - ViewW); y = Clamp(PY - 30 - ViewH / 2 + (Screen == Screen.Coding ? 50 : 0), 0, MapH - ViewH);
             if (Screen == Screen.Title || Screen == Screen.Naming) { x = (MapW - ViewW) / 2; y = 0; }

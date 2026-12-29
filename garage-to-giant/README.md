@@ -23,6 +23,8 @@ If the file is missing or old, double-click `build.bat` to make a new one.
 
 The mouse works in menus too. The game saves by itself.
 
+To decorate, press Esc at home and choose Decorate. Buy things, put them where you like, and move what is already there.
+
 ## How the game works
 
 **Plan an app → code it → launch → earn from its users → buy gear, hire people, rent AI → make bigger apps**
@@ -40,7 +42,7 @@ The mouse works in menus too. The game saves by itself.
 | **Bugs are real insects** | They crawl around the room and cost you stars, users and money. Walk into them to squash them. Rushing a launch makes more. |
 | **Focus** | The wave at the bottom right. Coding uses it up and breaks bring it back, faster outdoors. At zero you are burnt out: you work badly, but you can still play. |
 | **Three AI agents** | The cheap one gets half its code wrong and can do real harm. The best one is safe but expensive. You check their work yourself. |
-| **The town** | Shops, a bank, a town hall, a park and a beach, with seven ideas to find every day. |
+| **The town** | Shops, a bank, a town hall, a park and a beach, with seven ideas to find every day. Walk into the computer shop, the cafe, the bank and the town hall, and talk to the people there. |
 | **The people** | Ten townspeople, each with their own face, job and way of talking. Become friends and they help you in small ways. |
 | **The rival** | Once you have an office, a company called Blip makes you decide something every Tuesday. |
 | **Later in the game** | Ten goals that unlock abilities, five projects that change the town, and an old mystery told through seven notes. |
@@ -64,6 +66,7 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 - **Run the tests after every change:** `tests\test.bat`. They check the rules, let bots play whole games, and save screenshots. The folder is printed at the end.
 - **Changed a number in `Data.cs`?** Compare how long the bots take before and after.
 - **Changed how something looks?** Look at the screenshots.
+- **Want to try something quickly?** Start `test-mode.bat` and press F1 for money, days, homes, friends and more. It has its own save.
 - **Tests must never touch a player's save.** Saves are in `%APPDATA%\GarageToGiant\`.
 
 ### Where to find things
@@ -73,11 +76,16 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 | Prices, wages, apps, staff and other numbers | `Data.cs` |
 | Coding, launching, money, time | `Game.cs` |
 | Planning apps, AI agents, news | `Making.cs` |
-| Menus and saving | `Menus.cs` |
+| Menus | `Menus.cs` |
+| What is saved, and how | `State.cs`, `Save.cs` |
+| Homes, their rent and size | `Homes.cs` |
+| Things to decorate with | `Items.cs` |
+| The test menu | `Testing.cs` |
 | What is on screen while you play | `Hud.cs` |
 | The phone and the evening screen | `Phone.cs` |
 | The town map | `Map.cs` |
 | The town itself | `Town.cs`, `TownArt.cs` |
+| Inside the computer shop, cafe, town hall and bank | `Rooms.cs`, and `Volt.cs`, `Cafe.cs`, `Hall.cs`, `Bank.cs` |
 | Townspeople and friendship | `People.cs`, `Faces.cs` |
 | Daily tasks, requests and the bug collection | `Daily.cs` |
 | Goals, abilities, town projects, the mystery | `Growth.cs` |
@@ -88,9 +96,9 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 ## What isn't made yet
 
 - A third place after the office
-- Going inside the shops
 - Stories and events with friends
 - More townspeople
-- Decorating your office
+- Items that help you earn more
+- Playing online (not decided yet)
 
 Nobody has decided yet whether the game will be sold, or when.

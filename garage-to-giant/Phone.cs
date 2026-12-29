@@ -64,7 +64,7 @@ namespace GarageToGiant
             if (Asks.Count == 0) { p.TextC(Launches == 0 ? "Launch your first app, and people" : "Nobody needs anything right now.", PhX + PhW / 2, PhY + 110, TextLight); p.TextC(Launches == 0 ? "will start asking you for more." : "Somebody will soon.", PhX + PhW / 2, PhY + 123, TextLight); return; }
             for (int i = 0; i < Asks.Count; i++)
             {
-                var a = Asks[i]; var who = Town.People[a.Who]; int y = PhY + 46 + i * 88; p.Soft(PhX + 10, y, PhW - 20, 84, Pix.C(0x262D58), GlassEdge); Faces.Portrait(p, PhX + 15, y + 5, Faces.Town[a.Who], Clock, false); Signal(p, PhX + 36, y + 66, Friends[a.Who]);
+                var a = Asks[i]; var who = Town.People[a.Who]; int y = PhY + 46 + i * 88; p.Soft(PhX + 10, y, PhW - 20, 84, Pix.C(0x262D58), GlassEdge); Faces.Portrait(p, PhX + 15, y + 5, who.Look, Clock, false); Signal(p, PhX + 36, y + 66, Friends[a.Who]);
                 p.Text(who.Name, PhX + 77, y + 6, Cyan); p.TextR("No rush", PhX + PhW - 16, y + 6, Faded); var l = Pix.Wrap(Daily.Asks[a.Who], 148); for (int j = 0; j < l.Count; j++) p.Text(l[j], PhX + 77, y + 19 + j * Pix.LineHeight, TextLight);
                 p.Text(Data.Kinds[who.Likes].Name + ", " + a.Stars.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " stars or more", PhX + 77, y + 56, Gold); p.Text("+" + Money(AskReward(a)) + " and friendship", PhX + 77, y + 69, Mint);
             }
