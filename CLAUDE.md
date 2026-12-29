@@ -2,7 +2,7 @@
 
 Shared context for developers and Claude Code.
 
-New here? Play `garage-to-giant/GarageToGiant.exe` for 15 minutes, read `garage-to-giant/README.md`, then read this file before you change anything.
+New here? Run `garage-to-giant/build.bat`, play `GarageToGiant.exe` for 15 minutes, read `garage-to-giant/README.md`, then read this file before you change anything.
 
 ## The game
 
@@ -105,6 +105,7 @@ To try something quickly, start `garage-to-giant\test-mode.bat` and press F1: mo
 - Something new to save: a field and one line in `Keep`, both in `State.cs`. Older saves get its starting value. Things in lists are saved by id, so never rename an `Id`, a townsperson, a collection bug or an AI agent without converting old saves.
 - New people, homes and items go at the end of their list or anywhere else, but no code may count on their number.
 - Close the game before building, or Windows won't let the file be replaced.
+- `GarageToGiant.exe` is not in git, so build again after every pull.
 - Saves go to `%APPDATA%\GarageToGiant\save.txt`. Tests must never touch the player's save. Saves from versions 1 and 2 are converted when loaded, and the original is kept as `save.txt.version1` or `.version2`.
 - Only enlarge the picture by whole numbers, or the pixels turn uneven.
 - After changing numbers in `Data.cs`, run the tests and compare the bots' times. After changing drawing, look at the screenshots.

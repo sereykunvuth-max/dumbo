@@ -1,0 +1,35 @@
+# The built game. Make it yourself with garage-to-giant\build.bat
+*.exe
+*.pdb
+*.dll
+bin/
+obj/
+
+# Saves, if one is ever copied in here to test with
+save.txt
+save.txt.*
+test-save.txt
+test-save.txt.*
+
+# Secrets, such as the Telegram bot token. They belong in GitHub's repository secrets
+.env
+.env.*
+
+# Editors and personal settings
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Windows and macOS leftovers
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak

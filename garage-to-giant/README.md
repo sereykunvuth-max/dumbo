@@ -6,9 +6,9 @@ A single-player 2D pixel-art game about building a software company. You start i
 
 ## Play it
 
-Double-click `GarageToGiant.exe`. It runs on Windows and needs no installing.
+Double-click `build.bat` to make the game, then `GarageToGiant.exe` to play. It runs on Windows and needs no installing.
 
-If the file is missing or old, double-click `build.bat` to make a new one.
+The exe is not in git, so run `build.bat` again after every pull. Close the game first.
 
 | Key | What it does |
 | --- | --- |
