@@ -29,6 +29,8 @@ To decorate, press Esc at home and choose Decorate. Buy things, put them where y
 
 **Plan an app → code it → launch → earn from its users → buy gear, hire people, rent AI → make bigger apps**
 
+New companies start small: more icons, phone pages and places in town open as you go, and a yellow arrow shows where to go next.
+
 1. **Plan.** At your computer, choose a kind of app, its size, its features and how it earns money. There are six kinds. You start with games, and more open up as you launch.
 2. **Code.** Press Space when a bit of code reaches the line. Good timing builds a streak. Leave the red ones alone, because they are bugs.
 3. **Launch.** You can launch from 60%, but polishing further gives better reviews. More stars bring more users.
@@ -80,6 +82,7 @@ The full list of decisions is in [CLAUDE.md](../CLAUDE.md). Update it when a dec
 | What is saved, and how | `State.cs`, `Save.cs` |
 | Homes, their rent and size | `Homes.cs` |
 | Things to decorate with | `Items.cs` |
+| What new players see, and when | `Guide.cs` |
 | The test menu | `Testing.cs` |
 | What is on screen while you play | `Hud.cs` |
 | The phone and the evening screen | `Phone.cs` |

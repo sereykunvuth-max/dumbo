@@ -84,6 +84,7 @@ namespace GarageToGiant
             var b = Spot("bed"); if (Dist(PX, PY, b.X, b.Y) < 26) return "bed";
             var c = Spot("coffee"); if (Own("coffee") > 0 && Math.Abs(PX - c.X) < 18 && PY > c.Y && PY < c.Y + 24) return "coffee";
             var a = Spot("arcade"); if (Home.Has("arcade") && Math.Abs(PX - a.X) < 18 && PY > a.Y && PY < a.Y + 24) return "arcade";
+            var w = Spot("cooler"); if (Home.Has("cooler") && Math.Abs(PX - w.X) < 14 && PY > w.Y && PY < w.Y + 24) return "cooler";
             return null;
         }
 
@@ -98,6 +99,7 @@ namespace GarageToGiant
                 case "bed": return "E: go to sleep";
                 case "coffee": return TotalHours - CoffeeAt >= Data.CoffeeHours ? "E: drink coffee" : "The coffee is still brewing";
                 case "arcade": return "E: play the arcade machine";
+                case "cooler": return TotalHours - CoolerAt >= 2 ? "E: drink some water" : "You just had some water";
             }
             if (first) return "Move with WASD. Your computer is at the top.";
             if (Bugs.Count > 0) return "Walk into bugs to squash them";
@@ -118,6 +120,9 @@ namespace GarageToGiant
                 case "coffee":
                     if (TotalHours - CoffeeAt < Data.CoffeeHours) { Sound("no"); break; }
                     CoffeeAt = TotalHours; AddFocus(Data.CoffeeFocus); SayMe("Mmm. +" + Data.CoffeeFocus + " focus"); Sound("drink"); break;
+                case "cooler":
+                    if (TotalHours - CoolerAt < 2) { Sound("no"); break; }
+                    CoolerAt = TotalHours; Rest(4); SayMe("Fresh and cold. +4 focus"); Sound("drink"); break;
                 case "arcade":
                     if (Focus > 90) { SayMe("New high score!"); Sound("done"); break; }
                     if (Hour > 22) { SayMe("It's too late for that."); break; }

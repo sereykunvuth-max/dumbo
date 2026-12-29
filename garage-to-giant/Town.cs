@@ -130,11 +130,12 @@ namespace GarageToGiant
             if (InShop) return RoomPrompt();
             var p = NearPlace(); if (p != null)
             {
+                if (!PlaceOpen(p)) return p.Name + ": " + NeedOf(p) + " first";
                 if (p.Id == HomeDoor) return "E: go inside"; if (p.Id == "tower") return "E: ask about the free floor"; if (p.Id == "garage") return "Your old garage. It smells of pizza."; if (p.Id == "house") return "Somebody lives here"; if (p.Id == "bench") return "E: sit down for an hour";
                 return ShopOpen(p.Id) ? "E: " + (Array.Exists(Rooms, r => r.Id == p.Id) ? "go into " : "") + (p.Id == "volt" ? "Volt" : p.Id == "bank" || p.Id == "hall" ? "the " + p.Name.ToLower() : p.Name) + (p.Id == "hall" && Weekday == 3 && Hour >= 17 ? ": tech night!" : "") : p.Name + ": closed, opens at 8 am";
             }
             var w = NearWalker(); if (w != null) return "E: talk to " + w.Name; if (NearStop() >= 0) return "E: take the bus"; if (NearMarket) return "E: Night market";
-            if (Day == 0 && Found.Count == 0) return "Look for ideas around town. New ones every day.";
+            if (Day == 0 && Found.Count == 0) return "Look for glowing ideas";
             return "";
         }
 
@@ -148,7 +149,7 @@ namespace GarageToGiant
                 var w = NearWalker(); if (w != null) TalkToWalker(w); else if (NearStop() >= 0) { Sound("select"); Open("bus"); } else if (NearMarket) { Sound("select"); Open("market"); }
                 return;
             }
-            if (p.Id == HomeDoor) { GoHome(); return; }
+            if (p.Id == HomeDoor) { GoHome(); return; } if (!PlaceOpen(p)) { Sound("no"); return; } Used(StepOf(p) == "office" ? "" : p.Id);
             switch (p.Id)
             {
                 case "garage": case "house": Sound("no"); return;

@@ -11,7 +11,7 @@ namespace GarageToGiant
     {
         public int Level = 1, Ideas, AsksDone, TodayBugs, Squashed, Perks, Marks, Made, Page;
         public int IdeaDay = -1, LunchDay = -1, HallDay = -1, SwapDay = -1, WindDay = -1, MarketDay = -1; // the last day you did it
-        public float Focus = 100, Xp, CoffeeAt = -99, CafeAt = -99;
+        public float Focus = 100, Xp, CoffeeAt = -99, CafeAt = -99, CoolerAt = -99;
         public bool Scooter, BigIdea;
         public int[] Tasks = { -1, -1, -1 }, TaskAt = new int[3], Caught = new int[Daily.Bugs.Length], Friends = new int[Town.People.Length], TalkDay = Enumerable.Repeat(-1, Town.People.Length).ToArray();
         public List<int> Found = new List<int>(); public List<Ask> Asks = new List<Ask>();
@@ -21,7 +21,7 @@ namespace GarageToGiant
             k.Part = "me."; k.Int("level", ref Level, 1); k.Float("xp", ref Xp, 0); k.Float("focus", ref Focus, 0, 100); k.Int("ideas", ref Ideas, 0); k.Int("asksdone", ref AsksDone, 0); k.Int("todaybugs", ref TodayBugs, 0); k.Int("squashed", ref Squashed, 0);
             k.Int("perks", ref Perks, 0); k.Int("marks", ref Marks, 0); k.Int("made", ref Made, 0); k.Int("page", ref Page, 0, Growth.Notes.Length + 1);
             k.Int("ideaday", ref IdeaDay); k.Int("lunchday", ref LunchDay); k.Int("hallday", ref HallDay); k.Int("swapday", ref SwapDay); k.Int("windday", ref WindDay); k.Int("marketday", ref MarketDay);
-            k.Float("coffeeat", ref CoffeeAt); k.Float("cafeat", ref CafeAt); k.Bool("scooter", ref Scooter); k.Bool("bigidea", ref BigIdea);
+            k.Float("coffeeat", ref CoffeeAt); k.Float("cafeat", ref CafeAt); k.Float("coolerat", ref CoolerAt); k.Bool("scooter", ref Scooter); k.Bool("bigidea", ref BigIdea);
             k.Ints("tasks", ref Tasks, 3, -1, Daily.Tasks.Length - 1); k.Ints("taskat", ref TaskAt, 3, 0, int.MaxValue); k.Many("found", Found, f => f.ToString(), s => Keeper.ToInt(s));
             k.Named("caught", Caught, Array.ConvertAll(Daily.Bugs, b => b.Name), 0); k.Named("friends", Friends, Array.ConvertAll(Town.People, p => p.Id), 0); k.Named("talked", TalkDay, Array.ConvertAll(Town.People, p => p.Id), -1);
             k.Many("asks", Asks, a => Town.People[a.Who].Id + ":" + Keeper.F(a.Stars), s => { var v = s.Split(':'); int who = Town.Find(v[0]); return who < 0 ? null : new Ask { Who = who, Stars = Keeper.ToFloat(v[1]) }; });
@@ -37,6 +37,7 @@ namespace GarageToGiant
         public App Project; public List<App> Live = new List<App>();
         public List<Staff> Team = new List<Staff>(); public List<Agent> Agents = new List<Agent>(); public List<Change> Changes = new List<Change>(); public List<Bug> Bugs = new List<Bug>(); public List<int> Past = new List<int>();
         public int[] Bag = new int[Things.All.Length]; public List<Placed> Room = new List<Placed>(); // your things: in the bag, and where they stand at home
+        public bool Guided; public int[] Opened = new int[Guide.Steps.Length]; // see Guide.cs
         public int SavedBugs, SavedChanges; // only how many there are is saved, not where
 
         public void Keep(Keeper k)
@@ -46,7 +47,7 @@ namespace GarageToGiant
             k.Named("owns", Owns, Array.ConvertAll(Data.Shop, i => i.Id), 0); for (int i = 0; i < Owns.Length; i++) Owns[i] = Math.Max(0, Math.Min(Data.Shop[i].Max, Owns[i]));
             k.Many("team", Team, s => s.Info.Id, s => { int i = Array.FindIndex(Data.People, p => p.Id == s); return i < 0 ? null : new Staff { Id = i }; }); k.Many("agents", Agents, a => a.Info.Name, s => { int i = Array.FindIndex(Data.Ais, a => a.Name == s); return i < 0 ? null : new Agent { Tier = i }; }); k.Many("past", Past, n => n.ToString(), s => Keeper.ToInt(s));
             if (!k.Reading) { SavedBugs = Bugs.Count; SavedChanges = Changes.Count; } k.Int("bugs", ref SavedBugs, 0, Data.MaxBugs); k.Int("changes", ref SavedChanges, 0, 9);
-            k.Named("bag", Bag, Things.Ids, 0); k.Many("room", Room, q => q.Id + ":" + q.X + ":" + q.Y, s => { var v = s.Split(':'); return Things.Find(v[0]) == null ? null : new Placed { Id = v[0], X = Keeper.ToInt(v[1]), Y = Keeper.ToInt(v[2]) }; });
+            k.Bool("guided", ref Guided); k.Named("opened", Opened, Guide.Ids, 0); k.Named("bag", Bag, Things.Ids, 0); k.Many("room", Room, q => q.Id + ":" + q.X + ":" + q.Y, s => { var v = s.Split(':'); return Things.Find(v[0]) == null ? null : new Placed { Id = v[0], X = Keeper.ToInt(v[1]), Y = Keeper.ToInt(v[2]) }; });
             string p2 = Keeper.Pack(Project); k.Text("project", ref p2); if (k.Reading) Project = Keeper.Unpack(p2); k.Many("app", Live, Keeper.Pack, Keeper.Unpack, "\t");
         }
     }
@@ -71,7 +72,7 @@ namespace GarageToGiant
         public PlayerState Me = new PlayerState(); public CompanyState Firm = new CompanyState(); public WorldState World = new WorldState();
 
         public int Level { get { return Me.Level; } set { Me.Level = value; } } public int Ideas { get { return Me.Ideas; } set { Me.Ideas = value; } } public int AsksDone { get { return Me.AsksDone; } set { Me.AsksDone = value; } } public int todayBugs { get { return Me.TodayBugs; } set { Me.TodayBugs = value; } } public int Squashed { get { return Me.Squashed; } set { Me.Squashed = value; } } public int Perks { get { return Me.Perks; } set { Me.Perks = value; } } public int Marks { get { return Me.Marks; } set { Me.Marks = value; } } public int Made { get { return Me.Made; } set { Me.Made = value; } } public int Page { get { return Me.Page; } set { Me.Page = value; } } public int IdeaDay { get { return Me.IdeaDay; } set { Me.IdeaDay = value; } } public int LunchDay { get { return Me.LunchDay; } set { Me.LunchDay = value; } } public int HallDay { get { return Me.HallDay; } set { Me.HallDay = value; } } public int SwapDay { get { return Me.SwapDay; } set { Me.SwapDay = value; } } public int WindDay { get { return Me.WindDay; } set { Me.WindDay = value; } } public int MarketDay { get { return Me.MarketDay; } set { Me.MarketDay = value; } }
-        public float Focus { get { return Me.Focus; } set { Me.Focus = value; } } public float Xp { get { return Me.Xp; } set { Me.Xp = value; } } public float CoffeeAt { get { return Me.CoffeeAt; } set { Me.CoffeeAt = value; } } public float CafeAt { get { return Me.CafeAt; } set { Me.CafeAt = value; } }
+        public float Focus { get { return Me.Focus; } set { Me.Focus = value; } } public float Xp { get { return Me.Xp; } set { Me.Xp = value; } } public float CoffeeAt { get { return Me.CoffeeAt; } set { Me.CoffeeAt = value; } } public float CoolerAt { get { return Me.CoolerAt; } set { Me.CoolerAt = value; } } public float CafeAt { get { return Me.CafeAt; } set { Me.CafeAt = value; } }
         public bool Scooter { get { return Me.Scooter; } set { Me.Scooter = value; } } public bool BigIdea { get { return Me.BigIdea; } set { Me.BigIdea = value; } }
         public int[] Tasks { get { return Me.Tasks; } } public int[] TaskAt { get { return Me.TaskAt; } } public int[] Caught { get { return Me.Caught; } } public int[] Friends { get { return Me.Friends; } } public int[] TalkDay { get { return Me.TalkDay; } }
         public List<int> Found { get { return Me.Found; } }

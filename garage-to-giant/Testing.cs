@@ -21,6 +21,7 @@ namespace GarageToGiant
             go("A successful app", "100,000 users", () => { Live.Add(new App { Name = "Yap Box " + (Live.Count + 1), Kind = 2, Size = 1, Users = 100000, Best = 100000, Stars = 4.5f }); Launches++; Made |= 4; Open("test"); });
             go("Own every shop item", "", () => { for (int i = 0; i < Owns.Length; i++) Owns[i] = ItemMax(Data.Shop[i]); Scooter = true; UpdateSolids(); if (!Out) FreePlayer(); }); go("Three bugs", "", () => { for (int i = 0; i < 3; i++) AddBug(0, 0); });
             go("Everybody is a friend", "", () => { for (int i = 0; i < Friends.Length; i++) Friends[i] = Town.BestAt; Open("test"); }); go("Build the next town project", "", () => { int i = Array.FindIndex(Growth.Projects, q => !Built(Array.IndexOf(Growth.Projects, q))); if (i >= 0) Fund[i] = Growth.Projects[i].Cost; Open("test"); }); go("Full focus", "", () => { Focus = 100; Burnt = false; });
+            if (Guided) go("Open everything", "", () => { Firm.Guided = false; Open("test"); });
             Add("Close", "", "", true, Close);
         }
         void LeaveQuietly() { Inside = null; Guests.Clear(); Out = false; }

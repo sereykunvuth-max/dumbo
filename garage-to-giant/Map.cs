@@ -10,7 +10,7 @@ namespace GarageToGiant
         const int MapX = 19, MapY = 17, MapW2 = 442, MapH2 = 236, MapScale = 5, MapRow = 17;
         static TownPlace[] named; static TownPlace[] Named { get { return named ?? (named = Array.FindAll(Places, q => q.Name != "")); } }
 
-        public void OpenMap() { MapOpen = true; MapPick = Math.Max(0, Array.FindIndex(Named, q => q.Id == HomeDoor)); Sound("select"); }
+        public void OpenMap() { MapOpen = true; MapPick = Math.Max(0, Array.FindIndex(Named, q => q.Id == (GuideTown ?? HomeDoor))); Sound("select"); }
 
         void UpdateMap(Controls c)
         {
@@ -37,16 +37,17 @@ namespace GarageToGiant
         {
             MakeTown(); p.RectA(0, 0, ViewW, ViewH, Pix.C(0x0B0D20), 0.6f); Panel(p, MapX, MapY, MapW2, MapH2);
             p.Text("Town map", MapX + 9, MapY + 7, White, 2); p.TextR("M: close", MapX + MapW2 - 12, MapY + 12, Faded); int x = MapX + 8, y = MapY + 28; p.Frame(x - 1, y - 1, townSmall.W + 2, townSmall.H + 2, Ink); p.Blit(townSmall, x, y);
-            for (int i = 0; i < Named.Length; i++) { var q = Named[i]; bool on = i == MapPick; Pin(p, q.X, q.Y - 8, on ? 4 : 3, q.Id == HomeDoor ? Mint : Sky); if (on) { int r = 7 + (int)(Clock * 3) % 2, a = x + q.X / MapScale, b = y + (q.Y - 8) / MapScale; p.Frame(a - r, b - r, r * 2 + 1, r * 2 + 1, White); } }
+            for (int i = 0; i < Named.Length; i++) { var q = Named[i]; bool on = i == MapPick; Pin(p, q.X, q.Y - 8, on ? 4 : 3, q.Id == HomeDoor ? Mint : PlaceOpen(q) ? Sky : Faded); if (on) { int r = 7 + (int)(Clock * 3) % 2, a = x + q.X / MapScale, b = y + (q.Y - 8) / MapScale; p.Frame(a - r, b - r, r * 2 + 1, r * 2 + 1, White); } }
             if (Has(Growth.Nose)) { var s = IdeaSpots(); for (int i = 0; i < s.Count; i++) if (!Found.Contains(i)) Pin(p, s[i].X, s[i].Y, 1, Gold); }
+            string goal = GuideTown; if (goal != null) { var q = Array.Find(Places, o => o.Id == goal); int gx = x + q.X / MapScale, gy = y + (q.Y - 8) / MapScale - 6 + (int)(Math.Sin(Clock * 5) * 1.5); Arrow(p, gx, gy, 0, 1); } // the next goal
             foreach (var a in Asks) { var w = Walkers.Find(q => q.Id == 20 + a.Who); if (w != null) Pin(p, w.X, w.Y, 2, HotPink); }
             var home = Array.Find(Places, q => q.Id == HomeDoor); if (Clock * 2 % 1 < 0.75f) { if (InShop) home = Array.Find(Places, q => q.Id == Inside.Id); bool walking = Out && !InShop; Pin(p, walking ? PX : home.X, walking ? PY : home.Y, 3, Red); }
 
             int lx = MapX + 306, ly = MapY + 28;
-            for (int i = 0; i < Named.Length; i++) { var q = Named[i]; int ry = ly + i * MapRow; if (i == MapPick) Glow(p, lx, ry, MapW2 - 314, MapRow - 1); p.Oval(lx + 8, ry + 7, 3, 3, Ink); p.Oval(lx + 8, ry + 7, 2, 2, q.Id == HomeDoor ? Mint : Sky); p.Text(q.Id == "tower" && HomeDoor == "tower" ? "Your office" : q.Name, lx + 17, ry + 4, i == MapPick ? White : TextLight); }
-            var at = Named[MapPick]; int by = ly + Named.Length * MapRow + 6; bool shop = at.Id != "garage" && at.Id != "tower", open = shop && ShopOpen(at.Id); if (shop) p.Text(open ? "Open now" : "Closed now", lx + 17, by, open ? Mint : Gold); else p.Text(at.Id == HomeDoor ? "Home" : at.Id == "tower" ? "Free floor to rent" : "Your old garage", lx + 17, by, Faded);
+            for (int i = 0; i < Named.Length; i++) { var q = Named[i]; int ry = ly + i * MapRow; if (i == MapPick) Glow(p, lx, ry, MapW2 - 314, MapRow - 1); p.Oval(lx + 8, ry + 7, 3, 3, Ink); p.Oval(lx + 8, ry + 7, 2, 2, q.Id == HomeDoor ? Mint : PlaceOpen(q) ? Sky : Faded); p.Text(q.Id == "tower" && HomeDoor == "tower" ? "Your office" : q.Name, lx + 17, ry + 4, i == MapPick ? White : PlaceOpen(q) ? TextLight : Faded); }
+            var at = Named[MapPick]; int by = ly + Named.Length * MapRow + 6; bool shop = at.Id != "garage" && at.Id != "tower", open = shop && ShopOpen(at.Id); if (!PlaceOpen(at)) p.Text(char.ToUpper(NeedOf(at)[0]) + NeedOf(at).Substring(1) + " first", lx + 17, by, Gold); else if (shop) p.Text(open ? "Open now" : "Closed now", lx + 17, by, open ? Mint : Gold); else p.Text(at.Id == HomeDoor ? "Home" : at.Id == "tower" ? "Free floor to rent" : "Your old garage", lx + 17, by, Faded);
             by += 19; p.Rect(lx, by - 6, MapW2 - 314, 1, GlassEdge); Action<int, string> legend = (c, t) => { p.Oval(lx + 8, by + 4, 3, 3, Ink); p.Oval(lx + 8, by + 4, 2, 2, c); p.Text(t, lx + 17, by, Faded); by += 13; };
-            legend(Red, "You"); if (Asks.Count > 0) legend(HotPink, "Wants an app"); legend(Gold, "Ideas today: " + (IdeaDay == Day ? Found.Count : 0) + "/" + IdeasADay);
+            legend(Red, "You"); if (goal != null) { Arrow(p, lx + 8, by + 8, 0, 1); p.Text("Next goal", lx + 17, by, Faded); by += 13; } if (Asks.Count > 0) legend(HotPink, "Wants an app"); legend(Gold, "Ideas today: " + (IdeaDay == Day ? Found.Count : 0) + "/" + IdeasADay);
         }
     }
 }

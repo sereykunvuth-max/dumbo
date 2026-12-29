@@ -32,7 +32,7 @@ namespace GarageToGiant
         public void Open(string id)
         {
             bool same = Menu != null && Menu.Id == id;
-            var m = new Menu { Id = id, Selected = same ? Menu.Selected : 0, Scroll = same ? Menu.Scroll : 0 }; Menu = m;
+            lost = 0; var m = new Menu { Id = id, Selected = same ? Menu.Selected : 0, Scroll = same ? Menu.Scroll : 0 }; Menu = m;
             if (id == "computer") Store = false;
             switch (id)
             {
@@ -175,13 +175,13 @@ namespace GarageToGiant
             }
             else AddIcon("code", "Studio", "Start a new app", "", Data.Kinds[Hot].Name + "s are hot this week.", true, () => { Draft = null; Open("kind"); });
             AddIcon("rocket", "Launch", "Launch", Project == null ? "Nothing to launch" : CanLaunch ? "About " + StarText(1 + 4 * ScoreOf(Project)) : "From 60%", "You can launch early, but it costs you stars.", CanLaunch, () => Open("launch"));
-            AddIcon("robot", "AI agents", "AI agents", Changes.Count > 0 ? Changes.Count + " to check" : Agents.Count + " running", "They write code all day and night. Somebody should check it.", true, () => Open(Changes.Count > 0 ? "review" : "agents"));
-            AddIcon("chart", "My apps", "Your apps", Live.Count + " live", "See what each one earns.", true, () => Open("apps"));
-            AddIcon("news", "News", "News", PostDay == Day || Live.Count == 0 ? "" : "Post a video", "What the world wants, and a chance to go viral.", true, () => Open("news"));
-            AddIcon("bag", "Shop", "Shop", "", "Better gear for you and the room.", true, () => Open("shop"));
-            AddIcon("people", "People", "Hire people, see your contacts", Team.Count + " of " + Home.Desks, "They work on your app while you do other things.", true, () => Open("hire"));
-            AddIcon("coin", "Money", "Money", Money(DailyIncome) + " a day", "Bills and investors.", true, () => Open("money"));
-            if (NextHome != null) AddIcon("office", "Office", "Move to an " + NextHome.Name, Money(NextHome.Price), "The next big step.", true, () => Open("move"));
+            if (IsOpen("ai")) AddIcon("robot", "AI agents", "AI agents", Changes.Count > 0 ? Changes.Count + " to check" : Agents.Count + " running", "They write code all day and night. Somebody should check it.", true, () => { Used("ai"); Open(Changes.Count > 0 ? "review" : "agents"); });
+            if (IsOpen("shop")) AddIcon("chart", "My apps", "Your apps", Live.Count + " live", "See what each one earns.", true, () => Open("apps"));
+            if (IsOpen("news")) AddIcon("news", "News", "News", PostDay == Day || Live.Count == 0 ? "" : "Post a video", "What the world wants, and a chance to go viral.", true, () => { Used("news"); Open("news"); });
+            if (IsOpen("shop")) AddIcon("bag", "Shop", "Shop", "", "Better gear for you and the room.", true, () => { Used("shop"); Open("shop"); });
+            if (IsOpen("hire")) AddIcon("people", "People", "Hire people, see your contacts", Team.Count + " of " + Home.Desks, "They work on your app while you do other things.", true, () => { Used("hire"); Open("hire"); });
+            if (IsOpen("shop")) AddIcon("coin", "Money", "Money", Money(DailyIncome) + " a day", "Bills and investors.", true, () => Open("money"));
+            if (NextHome != null && IsOpen("office")) AddIcon("office", "Office", "Move to an " + NextHome.Name, Money(NextHome.Price), "The next big step.", true, () => { Used("office"); Open("move"); });
             AddIcon("power", "Get up", "Get up", "", "Back to the room.", true, Close);
         }
 
@@ -281,7 +281,7 @@ namespace GarageToGiant
 
         // -------------------------------------------------------------- naming
 
-        void StartNaming() { Reset(); Close(); Screen = Screen.Naming; namingApp = false; typing = Company = ""; }
+        void StartNaming() { Reset(); Firm.Guided = true; Close(); Screen = Screen.Naming; namingApp = false; typing = Company = ""; }
 
         void UpdateNaming(Controls c)
         {

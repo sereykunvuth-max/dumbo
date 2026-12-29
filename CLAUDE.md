@@ -17,7 +17,7 @@ Talk to the team before changing one of these, and update this list when a decis
 ### Look and screen
 
 - Pixel art with its own look: a modern city, dark glass panels with neon edges, blossom trees. It must not look like Stardew Valley: no wooden frames, no energy bar down the side, no flowery meadows. People wear hoodies and sneakers, rooms have LED strips and white desks. Every sprite, name and sound is our own.
-- A calm screen: two or three small groups at the edges, under about 9% of the picture in a quiet moment (a test checks this in town). Date, money, focus and the phone button always show. The goal, the full bank card and money notes show when they change; the project and bugs show indoors; warnings stay until solved. Never put a small map back on the screen: M opens a big one. Players who want everything visible can choose that in the pause menu. Cut words before shrinking the font. The research is in `garage-to-giant/reports/`.
+- A calm screen: two or three small groups at the edges, under about 9% of the picture in a quiet moment (a test checks this in town). Date, money, focus and the phone button always show. The goal stays for the first three days, and comes back when it changes or a player seems stuck. The full bank card and money notes show when they change; the project and bugs show indoors; warnings stay until solved. Never put a small map back on the screen: M opens a big one. Players who want everything visible can choose that in the pause menu. Cut words before shrinking the font. The research is in `garage-to-giant/reports/`.
 - The computer is a desktop with icons and windows, and apps are written in a code editor with a live phone preview.
 - It is set in today's world: real dates, realistic prices, app store fees, cloud bills, news and AI agents. Brands are always invented.
 
@@ -28,6 +28,7 @@ Talk to the team before changing one of these, and update this list when a decis
 - AI agents come in three tiers. The cheap one is a gamble (half its code is wrong, and it can delete work, run up bills or leak data), the best one is expensive and safe. You check their code yourself. The better tiers must save more time than they cost.
 - Careful play must beat rushing, and being in debt never ends the game.
 - Coding quietly gets easier after mistakes. The launch page says what would have helped most. A normal day lasts about 4 minutes; players choose the speed in the pause menu.
+- New companies see one thing at a time: computer icons, phone pages and places in town open when they become useful, and each is explained once in one sentence. A closed place says what opens it. An arrow points to the next goal when there is something to do there. In the office everything is open, and companies from before the guide keep everything.
 - You walk around your workplace and an open town. Computer, bed, shops and people are things you go up to.
 
 ### Money
@@ -56,7 +57,7 @@ So far: garage, office and town (computer shop, cafe, bank and town hall to walk
 
 Ready for, but not made: a third home (one entry in `Homes.cs` and a picture), more people, items that help you earn (set `Earn` or `Rest` in `Items.cs`; none does yet).
 
-Not started: stories and events with friends, playing online.
+Not started: stories and events with friends, playing online. What we do next is in `BACKLOG.md`.
 
 ## Code
 
@@ -69,6 +70,7 @@ How it fits together: nearly all of the game is one class, `Game`, split over ma
 - `Save.cs`, `OldSaves.cs`: saving and loading, and reading saves from versions 1 and 2
 - `Homes.cs`: what differs between the garage and the office, and moving. Ask `Home`, never `Place == 1`
 - `Items.cs`: things for your home, your bag, and putting them where you like
+- `Guide.cs`: what opens when, what is explained, and the arrow to the next goal. A new icon or place asks `IsOpen`
 - `Testing.cs`: the test menu
 - `World.cs`: your home: where you can walk, what E does
 - `Town.cs`: the same for the town, with its people, cars and shops
@@ -92,6 +94,7 @@ How it fits together: nearly all of the game is one class, `Game`, split over ma
 - `tests/PlayTest.cs`: checks the rules, plays whole games with bots and saves screenshots
 - `tests/CafeTest.cs`, `HallTest.cs`, `BankTest.cs`: the same for one room each
 - `tests/BaseTest.cs`: saves, homes, people, items and the test menu, also with a made-up home and person
+- `tests/GuideTest.cs`: what a new player sees. Everywhere else `New()` makes a company with everything open
 
 ## Building, testing and pitfalls
 
@@ -108,7 +111,7 @@ To try something quickly, start `garage-to-giant\test-mode.bat` and press F1: mo
 - `GarageToGiant.exe` is not in git, so build again after every pull.
 - Saves go to `%APPDATA%\GarageToGiant\save.txt`. Tests must never touch the player's save. Saves from versions 1 and 2 are converted when loaded, and the original is kept as `save.txt.version1` or `.version2`.
 - Only enlarge the picture by whole numbers, or the pixels turn uneven.
-- After changing numbers in `Data.cs`, run the tests and compare the bots' times. After changing drawing, look at the screenshots.
+- After changing numbers in `Data.cs`, run the tests and compare the bots' times. One bot can be 10 minutes faster or slower by luck, so compare averages of about 12 seeds. After changing drawing, look at the screenshots.
 
 ## Team news
 

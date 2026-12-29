@@ -117,6 +117,7 @@ namespace GarageToGiant
                 p.RectA(x + 1, q.Y + 34, 30, 3, Navy, 0.4f); Tile(p, x, y, 32, o.Enabled ? c : Pix.C(0x6A6C86)); int gy = y + (Symbols[o.Icon].Length < 12 ? 6 : 4); Symbol(p, o.Icon, x + 4, gy + 1, 2, Pix.Dark(o.Enabled ? c : Pix.C(0x6A6C86), 0.4f)); Symbol(p, o.Icon, x + 4, gy, 2, o.Enabled ? White : Pix.C(0xB5B6CC));
                 p.TextO(o.Short, q.X + 34 - Pix.Width(o.Short) / 2, q.Y + 41, White, Navy, 1);
                 if (o.Icon == "robot" && Changes.Count > 0) { p.Oval(x + 30, y + 2, 6, 6, Red); p.TextC(Changes.Count.ToString(), x + 31, y - 1, White); }
+                string step = o.Icon == "robot" ? "ai" : o.Icon == "bag" ? "shop" : o.Icon == "people" ? "hire" : o.Icon; if ((step == "news" || step == "ai" || step == "shop" || step == "hire" || step == "office") && IsNew(step) && !(step == "ai" && Changes.Count > 0)) { p.Soft(x + 18, y - 3, 23, 11, Cyan, Navy); p.TextC("New", x + 30, y - 1, Navy); }
                 if (o.Icon == "rocket" && CanLaunch) { p.Oval(x + 30, y + 2, 5, 5, Mint); p.TextC("!", x + 31, y - 1, Navy); }
             }
             var s = Menu.Options[Menu.Selected]; p.RectA(56, 206, 368, 40, Navy, 0.82f); p.RectA(56, 206, 368, 1, White, 0.25f); p.Text(s.Label, 66, 213, s.Enabled ? White : Dim); if (s.Right != "") p.TextR(s.Right, 414, 213, Gold); p.Text(s.Info, 66, 228, Dim);

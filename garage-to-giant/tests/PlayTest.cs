@@ -29,7 +29,7 @@ namespace GarageToGiant
             dir = a[0]; string part = a.Length > 1 ? a[1] : "all"; // "checks" and "bots" can run at the same time
             // "checks" is everything but the bots. Each of its parts can also run alone, at the same time as the others
             if (Part(part, "rules")) { Console.WriteLine("Rules"); Rules(); Console.WriteLine("Saving"); Saving(); }
-            if (Part(part, "base")) { Console.WriteLine("Base"); Base(); } // saves, homes, people, items and the test menu
+            if (Part(part, "base")) { Console.WriteLine("Base"); Base(); GuideRules(); } // saves, homes, people, items and the test menu
             if (Part(part, "sound")) { Console.WriteLine("Sound"); SoundData(); }
             if (Part(part, "window")) { Console.WriteLine("Window (not shown)"); Window(); }
             if (Part(part, "shots")) { Console.WriteLine("Screenshots and speed"); Shots(); NewShots(); }
@@ -41,12 +41,12 @@ namespace GarageToGiant
 
         static void Run(Game g, float s, Controls c) { for (float t = 0; t < s; t += Dt) g.Update(Dt, c); }
         static readonly Controls None = new Controls();
-        static Game New(string save = null, int seed = 3)
+        static Game New(string save = null, int seed = 3, bool guided = false) // guided: as a new player sees it, see GuideTest.cs
         {
             var g = new Game(save, seed); g.Update(Dt, None);
             g.Menu.Selected = g.Menu.Options.FindIndex(o => o.Label == "New game"); g.Update(Dt, new Controls { Use = true });
             if (g.Menu != null) { g.Menu.Selected = 1; g.Update(Dt, new Controls { Use = true }); }
-            g.Pace = 2; g.Update(Dt, new Controls { Typed = "Pixel Pals", Use = true }); g.Update(Dt, new Controls { Enter = true, Use = true }); return g;
+            g.Pace = 2; g.Update(Dt, new Controls { Typed = "Pixel Pals", Use = true }); g.Update(Dt, new Controls { Enter = true, Use = true }); g.Firm.Guided = guided; return g;
         }
         static bool Choose(Game g, string label)
         {
@@ -277,7 +277,7 @@ namespace GarageToGiant
             Check(src.All(s.Has), "every sound the game asks for exists");
             Check(s.Names.All(n => { float m = s.Wave(n).Max(v => Math.Abs(v)); return m > 0.08f && m < 0.75f; }), "effects are neither silent nor too loud");
             var song = s.Wave("song"); float peak = song.Max(v => Math.Abs(v)); Check(peak > 0.15f && peak < 0.9f, "music: " + song.Length / Sounds.Rate + " seconds, peak " + peak.ToString("0.00"));
-            using (var live = new Sounds(true)) { Thread.Sleep(1000); int n = live.Played; Check(n == 0 || (n > 35 && n < 60), n == 0 ? "no speakers here: the game stays quiet" : "the speakers keep up (played silence): " + n + " blocks in a second"); }
+            using (var live = new Sounds(true)) { for (int w = 0; w < 30 && live.Played == 0; w++) Thread.Sleep(100); Thread.Sleep(700); int from = live.Played; Thread.Sleep(1000); int n = live.Played - from; Check(n == 0 || (n > 35 && n < 60), n == 0 ? "no speakers here: the game stays quiet" : "the speakers keep up (played silence): " + n + " blocks in a second"); }
             Check(Math.Abs(song[0] - song[song.Length - 1]) < 0.08f, "music loops without a click");
         }
 
@@ -453,9 +453,9 @@ namespace GarageToGiant
             if (g.Launches > 0)
             {
                 BuyItem("coffee", 1); if (g.Team.Count < room && g.Own("desk") == g.Team.Count) BuyItem("desk", room);
-                foreach (int id in office ? new[] { 1, 2, 0, 3 } : new[] { 1, 2 }) if (!g.Team.Exists(s => s.Id == id) && g.Own("desk") > g.Team.Count && g.Team.Count < room) { Buy("hire", Data.People[id].Name, Data.People[id].Pay * 2); break; }
+                if (g.IsOpen("hire")) foreach (int id in office ? new[] { 1, 2, 0, 3 } : new[] { 1, 2 }) if (!g.Team.Exists(s => s.Id == id) && g.Own("desk") > g.Team.Count && g.Team.Count < room) { Buy("hire", Data.People[id].Name, Data.People[id].Pay * 2); break; }
                 BuyItem("computer", 1); BuyItem("chair", 1); BuyItem("plant", 1); BuyItem("board", 1); if (g.Cash > 9000 || office) BuyItem("computer", office ? 3 : 2); if (office) { BuyItem("server", 1); BuyItem("zapper", 1); if (g.Team.Count == room && g.Own("computer") == 3) Buy("shop", "Ad campaign", Data.AdCost(g.Ads)); }
-                if (!office && g.Cash > Homes.All[1].Price + 3000) { g.Open("move"); if (Choose("Move in")) return; g.Open("computer"); }
+                if (!office && g.IsOpen("office") && g.Cash > Homes.All[1].Price + 3000) { g.Open("move"); if (Choose("Move in")) return; g.Open("computer"); }
             }
             if (office && g.Team.Count == room) for (int i = 0; i < 5; i++) if (!g.Built(i)) { int left = Growth.Projects[i].Cost - g.Fund[i]; if (g.Cash - left > g.WeeklyBills * 2) { g.Open("hall"); Choose(Growth.Projects[i].Name); Choose("Pay the rest"); Towns += " " + (i + 1) + "@" + (Time / 60).ToString("0"); g.Close(); g.Open("computer"); } break; }
             if (g.Project == null)
@@ -464,9 +464,9 @@ namespace GarageToGiant
                 Choose(Data.Kinds[k].Name); Choose(g.Place == 1 && g.Team.Count >= 3 ? "Big" : g.Team.Count >= 1 ? "Medium" : "Small");
                 foreach (int i in Enumerable.Range(0, 5).OrderBy(i => r.Next()).Take(Data.Slots(g.Draft.Size))) Choose(g.Draft.Info.Features[i].Name); Choose("Next"); Choose(k == 0 ? "Extras" : "Free"); Choose("Next"); Wait(1.5f); Choose("Start building"); return;
             }
-            if (ai >= 0 && g.Launches > 0 && g.Agents.Count < g.AgentRoom) Buy("rent", Data.Ais[ai].Name, Data.Ais[ai].Pay * 2);
+            if (ai >= 0 && g.IsOpen("ai") && g.Agents.Count < g.AgentRoom) Buy("rent", Data.Ais[ai].Name, Data.Ais[ai].Pay * 2);
             if (g.Changes.Count > 0) { g.Open("review"); while (g.Menu != null && g.Menu.Id == "review" && g.Changes.Count > 0) { Wait(3.5f); bool wrong = g.Changes[0].Wrong; if (r.NextDouble() < lapse * 2.5) wrong = !wrong; if (!Choose(wrong ? "Throw" : "Use")) break; } g.Open("computer"); if (g.Bugs.Count >= 5) return; }
-            if (g.Live.Count > 0 && g.CanPost && g.Bugs.Count < 4) { g.Open("news"); Choose("Post a video"); g.Open("computer"); }
+            if (g.Live.Count > 0 && g.IsOpen("news") && g.CanPost && g.Bugs.Count < 4) { g.Open("news"); Choose("Post a video"); g.Open("computer"); }
             if (g.Project == null) return;
             if (g.Project.Done >= polish) { Choose("Launch"); Choose("Launch it"); return; }
             if (!Choose("Code")) Choose("Polish");

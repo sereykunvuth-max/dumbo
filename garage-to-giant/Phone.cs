@@ -7,15 +7,15 @@ namespace GarageToGiant
     public partial class Game
     {
         public bool PhoneOpen; public int PhoneTab, PhoneBug; const int PhX = 118, PhY = 8, PhW = 244, PhH = 254; static readonly string[] PhoneTabs = { "Today", "Requests", "Bugs", "Goals", "Notes" };
-        public void OpenPhone(int tab) { PhoneOpen = true; PhoneTab = tab; Sound("select"); }
+        public void OpenPhone(int tab) { PhoneOpen = true; PhoneTab = TabOpen(tab) ? tab : 0; Sound("select"); }
 
         void UpdatePhone(Controls c)
         {
             if (PhoneTab == 3 && Picks > 0 && (c.Hit || c.Use)) { PhoneOpen = false; Open("perk"); return; } if (PhoneTab == 0) { if (c.Up || c.Down) { PhoneTask = (PhoneTask + (c.Up ? 2 : 1)) % 3; Sound("move"); } if (c.Hit) { SwapTask(PhoneTask); return; } }
             if (c.Phone || c.Back || c.Use) { PhoneOpen = false; Sound("select"); return; }
-            int tab = PhoneTab; if (c.Left) tab--; if (c.Right) tab++; int my = (int)c.MouseY, mx = (int)c.MouseX;
-            if (c.Click) { if (mx < PhX || mx >= PhX + PhW) { PhoneOpen = false; Sound("select"); return; } if (my >= PhY + PhH - 26) tab = Math.Max(0, Math.Min(4, (mx - PhX - 5) / 47)); }
-            tab = (tab + 5) % 5; if (tab != PhoneTab) { PhoneTab = tab; Sound("move"); }
+            var tabs = OpenTabs(); int tab = tabs.IndexOf(PhoneTab); if (c.Left) tab--; if (c.Right) tab++; int my = (int)c.MouseY, mx = (int)c.MouseX;
+            if (c.Click) { if (mx < PhX || mx >= PhX + PhW) { PhoneOpen = false; Sound("select"); return; } if (my >= PhY + PhH - 26) tab = Math.Max(0, Math.Min(tabs.Count - 1, (mx - PhX - 5) / 47)); }
+            tab = tabs[(tab + tabs.Count) % tabs.Count]; if (tab != PhoneTab) { PhoneTab = tab; Sound("move"); }
             if (PhoneTab == 3 && (c.Up || c.Down)) { if (!PhonePerks) { PhonePerks = true; perkPage = 0; } else if (c.Up && perkPage == 0) PhonePerks = false; else perkPage = c.Up ? 0 : 1; Sound("move"); }
             if (PhoneTab == 4 && (c.Up || c.Down)) { int last = Math.Min(Page, Growth.Notes.Length) - 1; PhoneNote = Math.Max(0, Math.Min(last, PhoneNote + (c.Up ? -1 : 1))); Sound("move"); }
             if (PhoneTab != 2) return; int n = Daily.Bugs.Length, b = PhoneBug; if (c.Up) b--; if (c.Down) b++; b = (b + n) % n;
@@ -42,7 +42,7 @@ namespace GarageToGiant
             p.Text(TimeText, PhX + 12, PhY + 6, Faded); p.Soft(PhX + PhW / 2 - 18, PhY + 4, 36, 9, Pix.C(0x05060F), Pix.C(0x05060F)); for (int i = 0; i < 4; i++) p.Rect(PhX + PhW - 42 + i * 4, PhY + 12 - i * 2, 3, 2 + i * 2, TextLight); p.Frame(PhX + PhW - 23, PhY + 6, 13, 8, Faded); p.Rect(PhX + PhW - 21, PhY + 8, (int)(9 * Focus / 100), 4, FocusColor);
             string head = PhoneTab == 0 ? "Today" : PhoneTab == 1 ? "Requests" : PhoneTab == 2 ? "Bug collection" : PhoneTab == 4 ? "Old notes" : PhonePerks ? "Abilities" : "Goals"; p.Text(head, PhX + 12, PhY + 21, White, 2); p.TextR(PhoneTab == 0 ? DateText : PhoneTab == 1 ? AsksDone + " done" : PhoneTab == 2 ? Species + " of " + Caught.Length : PhoneTab == 3 ? CountBits(PhonePerks ? Perks : Marks) + " of 10" : Math.Min(Page, Growth.Notes.Length) + " found", PhX + PhW - 12, PhY + 27, Faded);
             if (PhoneTab == 0) PhoneToday(p); else if (PhoneTab == 1) PhoneAsks(p); else if (PhoneTab == 2) PhoneBugs(p); else if (PhoneTab == 4) PhoneNotes(p); else if (PhonePerks) PhonePerkList(p); else PhoneGoals(p);
-            int ty = PhY + PhH - 24; p.Rect(PhX + 8, ty - 3, PhW - 16, 1, GlassEdge); for (int i = 0; i < 5; i++) { int x = PhX + 5 + i * 47; if (i == PhoneTab) Glow(p, x, ty, 46, 18); p.TextC(PhoneTabs[i], x + 23, ty + 5, i == PhoneTab ? White : i == 3 && Picks > 0 ? Gold : Faded); }
+            int ty = PhY + PhH - 24; p.Rect(PhX + 8, ty - 3, PhW - 16, 1, GlassEdge); var tabs = OpenTabs(); for (int k = 0; k < tabs.Count; k++) { int i = tabs[k], x = PhX + 5 + k * 47; if (i == PhoneTab) Glow(p, x, ty, 46, 18); p.TextC(PhoneTabs[i], x + 23, ty + 5, i == PhoneTab ? White : i == 3 && Picks > 0 ? Gold : Faded); }
         }
 
         void PhoneToday(Pix p)
